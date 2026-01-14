@@ -1,12 +1,19 @@
-<script setup lang="ts"></script>
-
 <template>
-  <h1>You did it!</h1>
-  <p>
-    Visit
-    <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to
-    read the documentation
-  </p>
+  <div class="min-h-screen bg-zinc-950 font-mono py-4 text-white">
+    <div class="w-3/4 mx-auto">
+      <TopTaskbar :routes="navRoutes" />
+      <router-view class="py-4" />
+    </div>
+  </div>
 </template>
+
+<script setup lang="ts">
+import TopTaskbar from "@/components/TopTaskbar.vue";
+
+const navRoutes = [
+  { path: "/", name: "Home" },
+  { path: "/test", name: "Test Route" },
+];
+</script>
 
 <style scoped></style>
