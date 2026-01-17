@@ -1,11 +1,11 @@
 <template>
   <div>
-    <FileUpload />
+    <DitherDemo />
   </div>
 </template>
 
 <script setup lang="ts">
-import FileUpload from "@/components/FileUpload.vue";
+import DitherDemo from "@/components/DitherDemo.vue";
 </script>
 
 <style>
