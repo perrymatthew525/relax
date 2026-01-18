@@ -12,6 +12,7 @@ import TopTaskbar from "@/components/TopTaskbar.vue";
 
 const navRoutes = [
   { path: "/", name: "Home" },
+  { path: "/dither", name: "Dithering" },
   { path: "/test", name: "Test Route" },
 ];
 </script>

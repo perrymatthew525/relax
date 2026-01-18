@@ -1,11 +1,11 @@
 <template>
   <div>
-    <DitherDemo />
+    <TextBox body="This is just a test route. Do whatever you want with it." />
   </div>
 </template>
 
 <script setup lang="ts">
-import DitherDemo from "@/components/DitherDemo.vue";
+import TextBox from "@/components/TextBox.vue";
 </script>
 
 <style>

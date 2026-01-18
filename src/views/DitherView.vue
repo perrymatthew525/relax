@@ -2,17 +2,17 @@
   <div>
     <ContainerBox>
       <img
-        v-if="previewUrl"
+        v-if="imageUrl"
         ref="imgElement"
-        :src="previewUrl"
+        :src="imageUrl"
         alt="Preview"
         @load="handleImageLoad"
       />
       <p v-else>// Image will appear here</p>
     </ContainerBox>
     <ContainerBox>
-      <canvas v-if="previewUrl" ref="pixelCanvas"></canvas>
-      <p v-else>// Processed image will appear here</p>
+      <canvas v-if="imageUrl" ref="pixelCanvas"></canvas>
+      <p v-else>// Processed Floyd Steinberg image will appear here</p>
     </ContainerBox>
     <ComponentButton @click="openFilePicker">Upload image</ComponentButton>
     <input
@@ -26,14 +26,15 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import ContainerBox from "./ContainerBox.vue";
-import ComponentButton from "./ComponentButton.vue";
+import ContainerBox from "../components/ContainerBox.vue";
+import ComponentButton from "../components/ComponentButton.vue";
 
 const fileInput = ref<HTMLInputElement | null>(null);
 const imgElement = ref<HTMLImageElement | null>(null);
-const pixelCanvas = ref<HTMLCanvasElement | null>(null);
-const previewUrl = ref<string | null>(null);
+const imageUrl = ref<string | null>(null);
 const imageData = ref<ImageData | null>(null);
+
+const pixelCanvas = ref<HTMLCanvasElement | null>(null);
 
 const MAX_PIXEL_VAL = 255;
 const MIN_PIXEL_VAL = 0;
@@ -50,10 +51,9 @@ function handleFileChange(event: Event) {
   if (files && files.length > 0) {
     const file = files[0];
     if (!file) return;
-    previewUrl.value = URL.createObjectURL(file);
+    imageUrl.value = URL.createObjectURL(file);
   }
 
-  // Reset input so the same file can be selected again
   target.value = "";
 }
 
