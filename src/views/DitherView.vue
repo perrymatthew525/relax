@@ -14,6 +14,10 @@
       <canvas v-if="imageUrl" ref="pixelCanvas"></canvas>
       <p v-else>// Processed Floyd Steinberg image will appear here</p>
     </ContainerBox>
+    <ContainerBox>
+      <canvas v-if="imageUrl" ref="bayerCanvas"></canvas>
+      <p v-else>// Processed Floyd Steinberg image will appear here</p>
+    </ContainerBox>
     <ComponentButton @click="openFilePicker">Upload image</ComponentButton>
     <input
       ref="fileInput"
@@ -35,6 +39,7 @@ const imageUrl = ref<string | null>(null);
 const imageData = ref<ImageData | null>(null);
 
 const pixelCanvas = ref<HTMLCanvasElement | null>(null);
+const bayerCanvas = ref<HTMLCanvasElement | null>(null);
 
 const MAX_PIXEL_VAL = 255;
 const MIN_PIXEL_VAL = 0;
@@ -216,6 +221,55 @@ function drawFloydSteinbergArray(pixels: number[][]) {
   }
 }
 
+function drawBayerArray(pixels: number[][]) {
+  const canvas = bayerCanvas.value;
+  if (!canvas) return;
+
+  const width = pixels[0]?.length;
+  const height = pixels.length;
+  if (!width || !height) return;
+  canvas.width = width * SQUARE_SIZE;
+  canvas.height = height * SQUARE_SIZE;
+
+  const ctx = canvas.getContext("2d")!;
+
+  for (let row = 0; row < height; row++) {
+    for (let col = 0; col < width; col++) {
+      const pixelRow = pixels[row];
+      if (!pixelRow) continue;
+      const pixel = pixelRow[col];
+      if (!pixel) continue;
+
+      // Choose black or white according to threshold ratios (denominator is 4)
+      // | 0 | 2 |
+      // | 3 | 1 |
+      let threshold = 0;
+
+      if (row % 2 === 0 && col % 2 === 0) {
+        threshold = (0 / 4) * MAX_PIXEL_VAL;
+      }
+      if (row % 2 !== 0 && col % 2 === 0) {
+        threshold = (3 / 4) * MAX_PIXEL_VAL;
+      }
+      if (row % 2 === 0 && col % 2 !== 0) {
+        threshold = (2 / 4) * MAX_PIXEL_VAL;
+      }
+      if (row % 2 !== 0 && col % 2 !== 0) {
+        threshold = (1 / 4) * MAX_PIXEL_VAL;
+      }
+      const fill = pixel > threshold ? MAX_PIXEL_VAL : MIN_PIXEL_VAL;
+
+      ctx.fillStyle = `rgb(${fill}, ${fill}, ${fill})`;
+      ctx.fillRect(
+        col * SQUARE_SIZE,
+        row * SQUARE_SIZE,
+        SQUARE_SIZE,
+        SQUARE_SIZE,
+      );
+    }
+  }
+}
+
 function handleImageLoad() {
   if (!imgElement.value) return;
   imageData.value = getPixels(imgElement.value);
@@ -223,5 +277,6 @@ function handleImageLoad() {
   const pixelArray = buildPixelArray(imageData.value);
   // drawPixelArray(pixelArray);
   drawFloydSteinbergArray(pixelArray);
+  drawBayerArray(pixelArray);
 }
 </script>
