@@ -11,12 +11,12 @@
       <p v-else>// Image will appear here</p>
     </ContainerBox>
     <ContainerBox>
-      <canvas v-if="imageUrl" ref="pixelCanvas"></canvas>
+      <canvas v-if="imageUrl" ref="floydSteinbergCanvas"></canvas>
       <p v-else>// Processed Floyd Steinberg image will appear here</p>
     </ContainerBox>
     <ContainerBox>
       <canvas v-if="imageUrl" ref="bayerCanvas"></canvas>
-      <p v-else>// Processed Floyd Steinberg image will appear here</p>
+      <p v-else>// Processed Bayer image will appear here</p>
     </ContainerBox>
     <ComponentButton @click="openFilePicker">Upload image</ComponentButton>
     <input
@@ -38,7 +38,7 @@ const imgElement = ref<HTMLImageElement | null>(null);
 const imageUrl = ref<string | null>(null);
 const imageData = ref<ImageData | null>(null);
 
-const pixelCanvas = ref<HTMLCanvasElement | null>(null);
+const floydSteinbergCanvas = ref<HTMLCanvasElement | null>(null);
 const bayerCanvas = ref<HTMLCanvasElement | null>(null);
 
 const MAX_PIXEL_VAL = 255;
@@ -73,35 +73,6 @@ function getPixels(img: HTMLImageElement): ImageData {
   return ctx.getImageData(0, 0, canvas.width, canvas.height);
 }
 
-/** Mostly a test to draw an image as a set of square "pixels" */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function drawBasicImage(data: ImageData) {
-  const canvas = pixelCanvas.value;
-  if (!canvas) return;
-
-  const { width, height } = data;
-  canvas.width = width * SQUARE_SIZE;
-  canvas.height = height * SQUARE_SIZE;
-
-  const ctx = canvas.getContext("2d")!;
-
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4;
-      const r = data.data[i];
-      const g = data.data[i + 1];
-      const b = data.data[i + 2];
-      const a = data.data[i + 3];
-
-      if (!r || !g || !b || !a) continue;
-
-      const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
-      ctx.fillStyle = `rgb(${gray}, ${gray}, ${gray})`;
-      ctx.fillRect(x * SQUARE_SIZE, y * SQUARE_SIZE, SQUARE_SIZE, SQUARE_SIZE);
-    }
-  }
-}
-
 function buildPixelArray(data: ImageData): number[][] {
   const pixelArray: number[][] = [];
   const { width, height } = data;
@@ -115,7 +86,13 @@ function buildPixelArray(data: ImageData): number[][] {
       const b = data.data[i + 2];
       const a = data.data[i + 3];
 
-      if (!r || !g || !b || !a) continue;
+      if (
+        r === undefined ||
+        g === undefined ||
+        b === undefined ||
+        a === undefined
+      )
+        continue;
 
       const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
       row.push(gray);
@@ -126,42 +103,10 @@ function buildPixelArray(data: ImageData): number[][] {
   return pixelArray;
 }
 
-/** Proof of concept to draw a 2d array of black/white values */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function drawPixelArray(pixels: number[][]) {
-  const canvas = pixelCanvas.value;
-  if (!canvas) return;
-
-  const width = pixels[0]?.length;
-  const height = pixels.length;
-  if (!width || !height) return;
-  canvas.width = width * SQUARE_SIZE;
-  canvas.height = height * SQUARE_SIZE;
-
-  const ctx = canvas.getContext("2d")!;
-
-  for (let row = 0; row < height; row++) {
-    for (let col = 0; col < width; col++) {
-      const pixelRow = pixels[row];
-      if (!pixelRow) continue;
-      const pixel = pixelRow[col];
-      if (!pixel) continue;
-
-      ctx.fillStyle = `rgb(${pixel}, ${pixel}, ${pixel})`;
-      ctx.fillRect(
-        col * SQUARE_SIZE,
-        row * SQUARE_SIZE,
-        SQUARE_SIZE,
-        SQUARE_SIZE,
-      );
-    }
-  }
-}
-
-function drawFloydSteinbergArray(pixels: number[][]) {
-  const canvas = pixelCanvas.value;
-  if (!canvas) return;
-
+function drawFloydSteinbergArray(
+  pixels: number[][],
+  canvas: HTMLCanvasElement,
+) {
   const width = pixels[0]?.length;
   const height = pixels.length;
   if (!width || !height) return;
@@ -221,10 +166,11 @@ function drawFloydSteinbergArray(pixels: number[][]) {
   }
 }
 
-function drawBayerArray(pixels: number[][]) {
-  const canvas = bayerCanvas.value;
-  if (!canvas) return;
-
+function drawBayerArray(
+  pixels: number[][],
+  weightArray: number[][],
+  canvas: HTMLCanvasElement,
+) {
   const width = pixels[0]?.length;
   const height = pixels.length;
   if (!width || !height) return;
@@ -233,30 +179,30 @@ function drawBayerArray(pixels: number[][]) {
 
   const ctx = canvas.getContext("2d")!;
 
+  // Handle weights
+  const weightsWidth = weightArray[0]?.length;
+  const weightsHeight = weightArray.length;
+  if (!weightsWidth || !weightsHeight) return;
+  const weightDenominator = weightsWidth * weightsHeight;
+
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width; col++) {
       const pixelRow = pixels[row];
-      if (!pixelRow) continue;
+      if (pixelRow === undefined) continue;
       const pixel = pixelRow[col];
-      if (!pixel) continue;
+      if (pixel === undefined) continue;
 
-      // Choose black or white according to threshold ratios (denominator is 4)
-      // | 0 | 2 |
-      // | 3 | 1 |
-      let threshold = 0;
+      const weightRow = row % weightsHeight;
+      const weightCol = col % weightsWidth;
 
-      if (row % 2 === 0 && col % 2 === 0) {
-        threshold = (0 / 4) * MAX_PIXEL_VAL;
-      }
-      if (row % 2 !== 0 && col % 2 === 0) {
-        threshold = (3 / 4) * MAX_PIXEL_VAL;
-      }
-      if (row % 2 === 0 && col % 2 !== 0) {
-        threshold = (2 / 4) * MAX_PIXEL_VAL;
-      }
-      if (row % 2 !== 0 && col % 2 !== 0) {
-        threshold = (1 / 4) * MAX_PIXEL_VAL;
-      }
+      const wRow = weightArray[weightRow];
+      if (wRow === undefined) continue;
+      const weightNumerator = wRow[weightCol];
+      if (weightNumerator === undefined) continue;
+      const threshold = Math.floor(
+        (weightNumerator / weightDenominator) * MAX_PIXEL_VAL,
+      );
+
       const fill = pixel > threshold ? MAX_PIXEL_VAL : MIN_PIXEL_VAL;
 
       ctx.fillStyle = `rgb(${fill}, ${fill}, ${fill})`;
@@ -273,10 +219,25 @@ function drawBayerArray(pixels: number[][]) {
 function handleImageLoad() {
   if (!imgElement.value) return;
   imageData.value = getPixels(imgElement.value);
-  // drawBasicImage(imageData.value);
-  const pixelArray = buildPixelArray(imageData.value);
-  // drawPixelArray(pixelArray);
-  drawFloydSteinbergArray(pixelArray);
-  drawBayerArray(pixelArray);
+
+  // Floyd Steinberg
+  let pixelArray = buildPixelArray(imageData.value);
+  const fsCanvas = floydSteinbergCanvas.value;
+  if (fsCanvas) drawFloydSteinbergArray(pixelArray, fsCanvas);
+
+  // Bayer Ordered
+  const matrix2 = [
+    [0, 2],
+    [3, 1],
+  ];
+  const matrix4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+  ];
+  pixelArray = buildPixelArray(imageData.value);
+  const bCanvas = bayerCanvas.value;
+  if (bCanvas) drawBayerArray(pixelArray, matrix4, bCanvas);
 }
 </script>
