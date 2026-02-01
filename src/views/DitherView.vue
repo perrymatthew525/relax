@@ -167,15 +167,19 @@ function buildDownscaledPixelArray(
   return pixelArray;
 }
 
-function drawArray(
-  pixels: number[][],
-  canvas: HTMLCanvasElement,
-  squareSizeOverride?: number,
-) {
+function drawArray(pixels: number[][], canvas: HTMLCanvasElement) {
   const width = pixels[0]?.length;
   const height = pixels.length;
   if (!width || !height) return;
-  const squareSize = squareSizeOverride ?? SQUARE_SIZE;
+
+  const parent = canvas.parentElement;
+  if (!parent) return;
+  const style = getComputedStyle(parent);
+  const horizontalPadding =
+    parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+
+  const availableWidth = parent.clientWidth - horizontalPadding;
+  const squareSize = Math.floor(availableWidth / width);
   canvas.width = width * squareSize;
   canvas.height = height * squareSize;
 
@@ -321,8 +325,8 @@ function handleImageLoad() {
     newHeight,
   );
   const dsCanvas = downscaledCanvas.value;
-  // If the SCALEDOWN_FACTOR === SQUARE_SIZE, the image will be approximately the same size on the screen
-  if (dsCanvas) drawArray(downscaledPixelArray, dsCanvas, SCALEDOWN_FACTOR);
+  const dsContainer = downscaledContainer.value?.$el;
+  if (dsCanvas && dsContainer) drawArray(downscaledPixelArray, dsCanvas);
 
   // Floyd Steinberg
   pixelArray = buildPixelArray(imageData.value);
