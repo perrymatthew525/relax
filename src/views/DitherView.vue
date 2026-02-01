@@ -10,14 +10,18 @@
       />
       <p v-else>// Image will appear here</p>
     </ContainerBox>
-    <ContainerBox>
+    <ContainerBox ref="downscaledContainer">
+      <canvas v-if="imageUrl" ref="downscaledCanvas"></canvas>
+      <p v-else>// Downscaled image will appear here</p>
+    </ContainerBox>
+    <!-- <ContainerBox>
       <canvas v-if="imageUrl" ref="floydSteinbergCanvas"></canvas>
       <p v-else>// Processed Floyd Steinberg image will appear here</p>
     </ContainerBox>
     <ContainerBox>
       <canvas v-if="imageUrl" ref="bayerCanvas"></canvas>
       <p v-else>// Processed Bayer image will appear here</p>
-    </ContainerBox>
+    </ContainerBox> -->
     <ComponentButton @click="openFilePicker">Upload image</ComponentButton>
     <input
       ref="fileInput"
@@ -38,12 +42,14 @@ const imgElement = ref<HTMLImageElement | null>(null);
 const imageUrl = ref<string | null>(null);
 const imageData = ref<ImageData | null>(null);
 
+const downscaledContainer = ref<InstanceType<typeof ContainerBox> | null>(null);
 const floydSteinbergCanvas = ref<HTMLCanvasElement | null>(null);
 const bayerCanvas = ref<HTMLCanvasElement | null>(null);
+const downscaledCanvas = ref<HTMLCanvasElement | null>(null);
 
 const MAX_PIXEL_VAL = 255;
 const MIN_PIXEL_VAL = 0;
-const SQUARE_SIZE = 2;
+const SQUARE_SIZE = 8;
 
 function openFilePicker() {
   fileInput.value?.click();
@@ -101,6 +107,90 @@ function buildPixelArray(data: ImageData): number[][] {
   }
 
   return pixelArray;
+}
+
+function buildDownscaledPixelArray(
+  pixelData: number[][],
+  newWidth: number,
+  newHeight: number,
+): number[][] {
+  const pixelArray: number[][] = [];
+
+  const oldHeight = pixelData.length;
+  const oldWidth = pixelData[0]?.length ?? 0;
+
+  const xRatio = oldWidth / newWidth;
+  const yRatio = oldHeight / newHeight;
+
+  for (let row = 0; row < newHeight; row++) {
+    const newRow = [];
+
+    for (let col = 0; col < newWidth; col++) {
+      // Find the new pixel's corresponding location in the old data
+      const oldx = col * xRatio;
+      const oldy = row * yRatio;
+      const x1 = Math.floor(oldx);
+      const x2 = Math.min(Math.ceil(oldx), oldWidth - 1);
+      const y1 = Math.floor(oldy);
+      const y2 = Math.min(Math.ceil(oldy), oldHeight - 1);
+
+      // Bilinear intrepolation to find the value of (newx, newy)
+      const y1row = pixelData[y1];
+      const y2row = pixelData[y2];
+      if (!y1row || !y2row) return [];
+      const val11 = y1row[x1];
+      const val21 = y1row[x2];
+      const val12 = y2row[x1];
+      const val22 = y2row[x2];
+      if (!val11 || !val21 || !val12 || !val22) return [];
+
+      // When the pixels are the same, we are interpolating on an exact pixel
+      const xDenom = x2 - x1;
+      const yDenom = y2 - y1;
+
+      // Calculate interpolation weights (0 to 1)
+      const wx = xDenom === 0 ? 0 : (oldx - x1) / xDenom;
+      const wy = yDenom === 0 ? 0 : (oldy - y1) / yDenom;
+
+      // Bilinear interpolation using the weights
+      const newValue =
+        (1 - wx) * (1 - wy) * val11 +
+        wx * (1 - wy) * val21 +
+        (1 - wx) * wy * val12 +
+        wx * wy * val22;
+
+      newRow.push(newValue);
+    }
+    pixelArray.push(newRow);
+  }
+
+  return pixelArray;
+}
+
+function drawArray(
+  pixels: number[][],
+  canvas: HTMLCanvasElement,
+  squareSizeOverride?: number,
+) {
+  const width = pixels[0]?.length;
+  const height = pixels.length;
+  if (!width || !height) return;
+  const squareSize = squareSizeOverride ?? SQUARE_SIZE;
+  canvas.width = width * squareSize;
+  canvas.height = height * squareSize;
+
+  const ctx = canvas.getContext("2d")!;
+
+  for (let row = 0; row < height; row++) {
+    const pixelRow = pixels[row];
+    if (!pixelRow) continue;
+    for (let col = 0; col < width; col++) {
+      const pixel = pixelRow[col];
+      if (pixel == null) continue;
+      ctx.fillStyle = `rgb(${pixel}, ${pixel}, ${pixel})`;
+      ctx.fillRect(col * squareSize, row * squareSize, squareSize, squareSize);
+    }
+  }
 }
 
 function drawFloydSteinbergArray(
@@ -220,8 +310,22 @@ function handleImageLoad() {
   if (!imgElement.value) return;
   imageData.value = getPixels(imgElement.value);
 
-  // Floyd Steinberg
+  // Downscaling
+  const SCALEDOWN_FACTOR = 4;
   let pixelArray = buildPixelArray(imageData.value);
+  const newWidth = Math.floor(imageData.value.width / SCALEDOWN_FACTOR);
+  const newHeight = Math.floor(imageData.value.height / SCALEDOWN_FACTOR);
+  const downscaledPixelArray = buildDownscaledPixelArray(
+    pixelArray,
+    newWidth,
+    newHeight,
+  );
+  const dsCanvas = downscaledCanvas.value;
+  // If the SCALEDOWN_FACTOR === SQUARE_SIZE, the image will be approximately the same size on the screen
+  if (dsCanvas) drawArray(downscaledPixelArray, dsCanvas, SCALEDOWN_FACTOR);
+
+  // Floyd Steinberg
+  pixelArray = buildPixelArray(imageData.value);
   const fsCanvas = floydSteinbergCanvas.value;
   if (fsCanvas) drawFloydSteinbergArray(pixelArray, fsCanvas);
 
