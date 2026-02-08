@@ -41,6 +41,8 @@ const fontBitmaps: number[][] = [
   [31,  1,  2,  4,  8, 16, 31], // Z
 ];
 
+const GRID_SIZE = 32;
+
 const canvas = ref<HTMLCanvasElement | null>(null);
 
 function createShader(gl: WebGLRenderingContext, type: number, source: string) {
@@ -81,7 +83,7 @@ onMounted(() => {
   gl.useProgram(program);
   gl.enableVertexAttribArray(a_position);
   gl.vertexAttribPointer(a_position, 2, gl.FLOAT, false, 0, 0);
-  gl.uniform1f(gl.getUniformLocation(program, "u_gridSize"), 32.0);
+  gl.uniform1f(gl.getUniformLocation(program, "u_gridSize"), GRID_SIZE);
 
   // --- Font texture (26 wide x 7 tall) ---
   const fontData = new Uint8Array(26 * 7);
@@ -115,9 +117,8 @@ onMounted(() => {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.uniform1i(gl.getUniformLocation(program, "u_font"), 1);
 
-  // --- Grid texture (32x32, RGBA: letter index, R, G, B) ---
-  const gridSize = 32;
-  const gridData = new Uint8Array(gridSize * gridSize * 4);
+  // --- Grid texture (RGBA: letter index, R, G, B) ---
+  const gridData = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
   const gridTexture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, gridTexture);
@@ -125,8 +126,8 @@ onMounted(() => {
     gl.TEXTURE_2D,
     0,
     gl.RGBA,
-    gridSize,
-    gridSize,
+    GRID_SIZE,
+    GRID_SIZE,
     0,
     gl.RGBA,
     gl.UNSIGNED_BYTE,
@@ -146,7 +147,7 @@ onMounted(() => {
     letter: string,
     color: { R: number; G: number; B: number },
   ) {
-    const offset = (y * gridSize + x) * 4;
+    const offset = (y * GRID_SIZE + x) * 4;
     gridData[offset] = letter.charCodeAt(0) - 64; // A=1, B=2, ... Z=26
     gridData[offset + 1] = color.R;
     gridData[offset + 2] = color.G;
@@ -159,8 +160,8 @@ onMounted(() => {
 
   function render(time: number) {
     if (time - lastSwap >= 20) {
-      const x = Math.floor(Math.random() * gridSize);
-      const y = Math.floor(Math.random() * gridSize);
+      const x = Math.floor(Math.random() * GRID_SIZE);
+      const y = Math.floor(Math.random() * GRID_SIZE);
       const letter = String.fromCharCode(65 + Math.floor(Math.random() * 26));
       const color = {
         R: Math.floor(Math.random() * 256),
@@ -178,8 +179,8 @@ onMounted(() => {
         gl.TEXTURE_2D,
         0,
         gl.RGBA,
-        gridSize,
-        gridSize,
+        GRID_SIZE,
+        GRID_SIZE,
         0,
         gl.RGBA,
         gl.UNSIGNED_BYTE,
