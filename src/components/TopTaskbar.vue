@@ -38,10 +38,10 @@ const route = useRoute();
 
 <style scoped>
 .tui-link {
-  color: #508f50;
+  color: #1f71b9;
 }
 
 .tui-link:hover {
-  color: #b5e7b5;
+  color: #57a6eb;
 }
 </style>
