@@ -115,20 +115,20 @@ onMounted(() => {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.uniform1i(gl.getUniformLocation(program, "u_font"), 1);
 
-  // --- Grid texture (32x32) ---
+  // --- Grid texture (32x32, RGBA: letter index, R, G, B) ---
   const gridSize = 32;
-  const gridData = new Uint8Array(gridSize * gridSize);
+  const gridData = new Uint8Array(gridSize * gridSize * 4);
   const gridTexture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, gridTexture);
   gl.texImage2D(
     gl.TEXTURE_2D,
     0,
-    gl.LUMINANCE,
+    gl.RGBA,
     gridSize,
     gridSize,
     0,
-    gl.LUMINANCE,
+    gl.RGBA,
     gl.UNSIGNED_BYTE,
     gridData,
   );
@@ -140,9 +140,17 @@ onMounted(() => {
 
   let gridDirty = false;
 
-  function setCell(x: number, y: number, letter: string) {
-    const idx = letter.charCodeAt(0) - 64; // A=1, B=2, ... Z=26
-    gridData[y * gridSize + x] = idx;
+  function setCell(
+    x: number,
+    y: number,
+    letter: string,
+    color: { R: number; G: number; B: number },
+  ) {
+    const offset = (y * gridSize + x) * 4;
+    gridData[offset] = letter.charCodeAt(0) - 64; // A=1, B=2, ... Z=26
+    gridData[offset + 1] = color.R;
+    gridData[offset + 2] = color.G;
+    gridData[offset + 3] = color.B;
     gridDirty = true;
   }
 
@@ -154,8 +162,12 @@ onMounted(() => {
       const x = Math.floor(Math.random() * gridSize);
       const y = Math.floor(Math.random() * gridSize);
       const letter = String.fromCharCode(65 + Math.floor(Math.random() * 26));
-      console.log(`MP | set cell x: ${x}, y: ${y}, letter: ${letter}`);
-      setCell(x, y, letter);
+      const color = {
+        R: Math.floor(Math.random() * 256),
+        G: Math.floor(Math.random() * 256),
+        B: Math.floor(Math.random() * 256),
+      };
+      setCell(x, y, letter, color);
       lastSwap = time;
     }
 
@@ -165,11 +177,11 @@ onMounted(() => {
       gl.texImage2D(
         gl.TEXTURE_2D,
         0,
-        gl.LUMINANCE,
+        gl.RGBA,
         gridSize,
         gridSize,
         0,
-        gl.LUMINANCE,
+        gl.RGBA,
         gl.UNSIGNED_BYTE,
         gridData,
       );

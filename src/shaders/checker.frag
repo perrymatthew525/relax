@@ -36,13 +36,15 @@ void main() {
         + step(1.0 - thickness / u_gridSize, v_uv.y);
   float outline = clamp(edge, 0.0, 1.0);
 
-  // Look up letter for this cell from the grid texture
+  // Look up letter and color for this cell from the grid texture
   vec2 gridUV = (cellId + 0.5) / u_gridSize;
-  float letter = floor(texture2D(u_grid, gridUV).r * 255.0 + 0.5);
+  vec4 cellData = texture2D(u_grid, gridUV);
+  float letter = floor(cellData.r * 255.0 + 0.5);
+  vec3 glyphColor = cellData.gba;
 
   float glyph = drawGlyph(letter, cell);
 
   vec3 color = mix(vec3(0.0), vec3(0.3), outline);
-  color = mix(color, vec3(1.0), glyph);
+  color = mix(color, glyphColor, glyph);
   gl_FragColor = vec4(color, 1.0);
 }
