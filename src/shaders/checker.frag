@@ -1,6 +1,7 @@
 precision mediump float;
 varying vec2 v_uv;
 uniform float u_gridSize;
+uniform vec2 u_glyphCell;
 
 float getBit(float value, float bit) {
   return floor(mod(value / pow(2.0, bit), 2.0));
@@ -38,9 +39,8 @@ void main() {
         + step(1.0 - thickness / u_gridSize, v_uv.y);
   float outline = clamp(edge, 0.0, 1.0);
 
-  // Draw "B" in cell (16, 16)
   float glyph = 0.0;
-  if (abs(cellId.x - 16.0) < 0.5 && abs(cellId.y - 16.0) < 0.5) {
+  if (abs(cellId.x - u_glyphCell.x) < 0.5 && abs(cellId.y - u_glyphCell.y) < 0.5) {
     glyph = drawB(cell);
   }
 

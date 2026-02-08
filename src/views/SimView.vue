@@ -48,12 +48,30 @@ onMounted(() => {
 
   const a_position = gl.getAttribLocation(program, "a_position");
   const u_gridSize = gl.getUniformLocation(program, "u_gridSize");
+  const u_glyphCell = gl.getUniformLocation(program, "u_glyphCell");
 
   gl.useProgram(program);
   gl.enableVertexAttribArray(a_position);
   gl.vertexAttribPointer(a_position, 2, gl.FLOAT, false, 0, 0);
   gl.uniform1f(u_gridSize, 32.0);
 
-  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  const gridSize = 32;
+  let cellX = Math.floor(Math.random() * gridSize);
+  let cellY = Math.floor(Math.random() * gridSize);
+  let lastSwap = 0;
+
+  function render(time: number) {
+    if (time - lastSwap >= 2000) {
+      cellX = Math.floor(Math.random() * gridSize);
+      cellY = Math.floor(Math.random() * gridSize);
+      lastSwap = time;
+    }
+
+    gl.uniform2f(u_glyphCell, cellX, cellY);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    requestAnimationFrame(render);
+  }
+
+  requestAnimationFrame(render);
 });
 </script>
