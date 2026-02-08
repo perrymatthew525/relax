@@ -158,7 +158,7 @@ onMounted(() => {
   let lastSwap = 0;
 
   function render(time: number) {
-    if (time - lastSwap >= 2000) {
+    if (time - lastSwap >= 20) {
       const x = Math.floor(Math.random() * gridSize);
       const y = Math.floor(Math.random() * gridSize);
       const letter = String.fromCharCode(65 + Math.floor(Math.random() * 26));
