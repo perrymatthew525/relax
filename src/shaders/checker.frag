@@ -2,8 +2,8 @@ precision mediump float;
 varying vec2 v_uv;
 uniform float u_gridSize;
 uniform sampler2D u_grid;
-uniform sampler2D u_font;
-uniform float u_glyphCount;
+uniform sampler2D u_sprites;
+uniform float u_spriteCount;
 
 float drawGlyph(float letter, vec2 uv) {
   if (letter < 0.5) return 0.0;
@@ -15,10 +15,10 @@ float drawGlyph(float letter, vec2 uv) {
 
   float letterIdx = letter - 1.0;
   float glyphRow = 6.0 - row;
-  float fontWidth = u_glyphCount * 5.0;
-  vec2 fontUV = vec2((letterIdx * 5.0 + col + 0.5) / fontWidth, (glyphRow + 0.5) / 7.0);
+  float spritesWidth = u_spriteCount * 5.0;
+  vec2 spriteUV = vec2((letterIdx * 5.0 + col + 0.5) / spritesWidth, (glyphRow + 0.5) / 7.0);
 
-  return step(0.5, texture2D(u_font, fontUV).r);
+  return step(0.5, texture2D(u_sprites, spriteUV).r);
 }
 
 void main() {

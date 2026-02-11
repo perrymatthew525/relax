@@ -9,7 +9,7 @@ import ContainerBox from "@/components/ContainerBox.vue";
 import { ref, onMounted } from "vue";
 import vertexShaderSource from "@/shaders/checker.vert?raw";
 import fragmentShaderSource from "@/shaders/checker.frag?raw";
-import fontImageUrl from "@/assets/font.png";
+import spritesUrl from "@/assets/sprites.png";
 
 type Color = { R: number; G: number; B: number };
 
@@ -84,26 +84,26 @@ onMounted(async () => {
   gl.vertexAttribPointer(a_position, 2, gl.FLOAT, false, 0, 0);
   gl.uniform1f(gl.getUniformLocation(program, "u_gridSize"), GRID_SIZE);
 
-  // Font texture
-  const fontImage = await loadImage(fontImageUrl);
-  const glyphCount = fontImage.width / 5;
-  const fontTexture = gl.createTexture();
+  // Sprites texture
+  const spritesImage = await loadImage(spritesUrl);
+  const spriteCount = spritesImage.width / 5;
+  const spritesTexture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE1);
-  gl.bindTexture(gl.TEXTURE_2D, fontTexture);
+  gl.bindTexture(gl.TEXTURE_2D, spritesTexture);
   gl.texImage2D(
     gl.TEXTURE_2D,
     0,
     gl.RGBA,
     gl.RGBA,
     gl.UNSIGNED_BYTE,
-    fontImage,
+    spritesImage,
   );
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.uniform1i(gl.getUniformLocation(program, "u_font"), 1);
-  gl.uniform1f(gl.getUniformLocation(program, "u_glyphCount"), glyphCount);
+  gl.uniform1i(gl.getUniformLocation(program, "u_sprites"), 1);
+  gl.uniform1f(gl.getUniformLocation(program, "u_spriteCount"), spriteCount);
 
   // --- Grid texture (RGBA: letter index, R, G, B) ---
   const gridData = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
