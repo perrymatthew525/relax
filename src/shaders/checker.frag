@@ -3,6 +3,7 @@ varying vec2 v_uv;
 uniform float u_gridSize;
 uniform sampler2D u_grid;
 uniform sampler2D u_font;
+uniform float u_glyphCount;
 
 float getBit(float value, float bit) {
   return floor(mod(value / pow(2.0, bit), 2.0));
@@ -18,7 +19,7 @@ float drawGlyph(float letter, vec2 uv) {
 
   float letterIdx = letter - 1.0;
   float glyphRow = 6.0 - row;
-  vec2 fontUV = vec2((letterIdx + 0.5) / 26.0, (glyphRow + 0.5) / 7.0);
+  vec2 fontUV = vec2((letterIdx + 0.5) / u_glyphCount, (glyphRow + 0.5) / 7.0);
   float rowValue = floor(texture2D(u_font, fontUV).r * 255.0 + 0.5);
 
   return getBit(rowValue, 4.0 - col);

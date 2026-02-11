@@ -25,34 +25,41 @@ type Entity = {
 
 // 5x7 bitmap font, rows top-to-bottom, each value is a 5-bit row bitmask
 // prettier-ignore
-const fontBitmaps: number[][] = [
-  [ 4, 10, 17, 17, 31, 17, 17], // A
-  [30, 17, 17, 30, 17, 17, 30], // B
-  [14, 17, 16, 16, 16, 17, 14], // C
-  [30, 17, 17, 17, 17, 17, 30], // D
-  [31, 16, 16, 30, 16, 16, 31], // E
-  [31, 16, 16, 30, 16, 16, 16], // F
-  [14, 17, 16, 23, 17, 17, 15], // G
-  [17, 17, 17, 31, 17, 17, 17], // H
-  [14,  4,  4,  4,  4,  4, 14], // I
-  [ 7,  2,  2,  2, 18, 18, 12], // J
-  [17, 18, 20, 24, 20, 18, 17], // K
-  [16, 16, 16, 16, 16, 16, 31], // L
-  [17, 27, 21, 17, 17, 17, 17], // M
-  [17, 25, 21, 19, 17, 17, 17], // N
-  [14, 17, 17, 17, 17, 17, 14], // O
-  [30, 17, 17, 30, 16, 16, 16], // P
-  [14, 17, 17, 17, 21, 18, 13], // Q
-  [30, 17, 17, 30, 20, 18, 17], // R
-  [14, 17, 16, 14,  1, 17, 14], // S
-  [31,  4,  4,  4,  4,  4,  4], // T
-  [17, 17, 17, 17, 17, 17, 14], // U
-  [17, 17, 17, 17, 10, 10,  4], // V
-  [17, 17, 17, 17, 21, 27, 17], // W
-  [17, 17, 10,  4, 10, 17, 17], // X
-  [17, 17, 10,  4,  4,  4,  4], // Y
-  [31,  1,  2,  4,  8, 16, 31], // Z
-];
+const glyphBitmaps: Record<string, number[]> = {
+  A: [ 4, 10, 17, 17, 31, 17, 17],
+  B: [30, 17, 17, 30, 17, 17, 30],
+  C: [14, 17, 16, 16, 16, 17, 14],
+  D: [30, 17, 17, 17, 17, 17, 30],
+  E: [31, 16, 16, 30, 16, 16, 31],
+  F: [31, 16, 16, 30, 16, 16, 16],
+  G: [14, 17, 16, 23, 17, 17, 15],
+  H: [17, 17, 17, 31, 17, 17, 17],
+  I: [14,  4,  4,  4,  4,  4, 14],
+  J: [ 7,  2,  2,  2, 18, 18, 12],
+  K: [17, 18, 20, 24, 20, 18, 17],
+  L: [16, 16, 16, 16, 16, 16, 31],
+  M: [17, 27, 21, 17, 17, 17, 17],
+  N: [17, 25, 21, 19, 17, 17, 17],
+  O: [14, 17, 17, 17, 17, 17, 14],
+  P: [30, 17, 17, 30, 16, 16, 16],
+  Q: [14, 17, 17, 17, 21, 18, 13],
+  R: [30, 17, 17, 30, 20, 18, 17],
+  S: [14, 17, 16, 14,  1, 17, 14],
+  T: [31,  4,  4,  4,  4,  4,  4],
+  U: [17, 17, 17, 17, 17, 17, 14],
+  V: [17, 17, 17, 17, 10, 10,  4],
+  W: [17, 17, 17, 17, 21, 27, 17],
+  X: [17, 17, 10,  4, 10, 17, 17],
+  Y: [17, 17, 10,  4,  4,  4,  4],
+  Z: [31,  1,  2,  4,  8, 16, 31],
+  WALL: [31, 31, 31, 31, 31, 31, 31],
+};
+
+const glyphKeys = Object.keys(glyphBitmaps);
+const glyphIndex: Record<string, number> = {};
+glyphKeys.forEach((key, i) => {
+  glyphIndex[key] = i;
+});
 
 const GRID_SIZE = 32;
 
@@ -98,15 +105,16 @@ onMounted(() => {
   gl.vertexAttribPointer(a_position, 2, gl.FLOAT, false, 0, 0);
   gl.uniform1f(gl.getUniformLocation(program, "u_gridSize"), GRID_SIZE);
 
-  // --- Font texture (26 wide x 7 tall) ---
-  const fontData = new Uint8Array(26 * 7);
-  for (let i = 0; i < 26; i++) {
+  // Font texture (glyphCount wide x 7 tall)
+  const glyphCount = glyphKeys.length;
+  const glyphValues = Object.values(glyphBitmaps);
+  const fontData = new Uint8Array(glyphCount * 7);
+  for (let i = 0; i < glyphCount; i++) {
     for (let j = 0; j < 7; j++) {
-      const row = fontBitmaps[i];
-      if (!row) continue;
-      const val = row[j];
-      if (!val) continue;
-      fontData[j * 26 + i] = val;
+      const gvi = glyphValues[i];
+      if (!gvi) continue;
+      const gvij = gvi[j];
+      if (gvij) fontData[j * glyphCount + i] = gvij;
     }
   }
   const fontTexture = gl.createTexture();
@@ -117,7 +125,7 @@ onMounted(() => {
     gl.TEXTURE_2D,
     0,
     gl.LUMINANCE,
-    26,
+    glyphCount,
     7,
     0,
     gl.LUMINANCE,
@@ -129,6 +137,7 @@ onMounted(() => {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.uniform1i(gl.getUniformLocation(program, "u_font"), 1);
+  gl.uniform1f(gl.getUniformLocation(program, "u_glyphCount"), glyphCount);
 
   // --- Grid texture (RGBA: letter index, R, G, B) ---
   const gridData = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
@@ -161,7 +170,7 @@ onMounted(() => {
     color: { R: number; G: number; B: number },
   ) {
     const offset = (y * GRID_SIZE + x) * 4;
-    gridData[offset] = letter.charCodeAt(0) - 64; // A=1, B=2, ... Z=26
+    gridData[offset] = (glyphIndex[letter] ?? 0) + 1;
     gridData[offset + 1] = color.R;
     gridData[offset + 2] = color.G;
     gridData[offset + 3] = color.B;
