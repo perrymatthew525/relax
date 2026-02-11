@@ -10,6 +10,19 @@ import { ref, onMounted } from "vue";
 import vertexShaderSource from "@/shaders/checker.vert?raw";
 import fragmentShaderSource from "@/shaders/checker.frag?raw";
 
+type Color = { R: number; G: number; B: number };
+
+type Entity = {
+  oldx?: number;
+  oldy?: number;
+  newx: number;
+  newy: number;
+  render: string;
+  color: Color;
+  speed: number;
+  tickCount: number;
+};
+
 // 5x7 bitmap font, rows top-to-bottom, each value is a 5-bit row bitmask
 // prettier-ignore
 const fontBitmaps: number[][] = [
@@ -155,23 +168,75 @@ onMounted(() => {
     gridDirty = true;
   }
 
-  // Demo: place a random letter in a random cell every 2 seconds
-  let lastSwap = 0;
+  function clearCell(x: number, y: number) {
+    const offset = (y * GRID_SIZE + x) * 4;
+    gridData[offset] = 0;
+    gridData[offset + 1] = 0;
+    gridData[offset + 2] = 0;
+    gridData[offset + 3] = 0;
+    gridDirty = true;
+  }
 
-  function render(time: number) {
-    if (time - lastSwap >= 20) {
-      const x = Math.floor(Math.random() * GRID_SIZE);
-      const y = Math.floor(Math.random() * GRID_SIZE);
-      const letter = String.fromCharCode(65 + Math.floor(Math.random() * 26));
-      const color = {
-        R: Math.floor(Math.random() * 256),
-        G: Math.floor(Math.random() * 256),
-        B: Math.floor(Math.random() * 256),
-      };
-      setCell(x, y, letter, color);
-      lastSwap = time;
+  function drawEntity(entity: Entity) {
+    if (entity.oldx !== undefined && entity.oldy !== undefined)
+      clearCell(entity.oldx, entity.oldy);
+    setCell(entity.newx, entity.newy, entity.render, entity.color);
+  }
+
+  // Game loop
+  const barkeeper: Entity = {
+    render: "B",
+    newx: Math.floor(GRID_SIZE / 2),
+    newy: Math.floor(GRID_SIZE / 2),
+    color: {
+      R: 235,
+      G: 152,
+      B: 52,
+    },
+    speed: 2,
+    tickCount: 0,
+  };
+
+  function entityReady(entity: Entity): boolean {
+    entity.tickCount++;
+    if (entity.tickCount >= entity.speed) {
+      entity.tickCount = 0;
+      return true;
+    }
+    return false;
+  }
+
+  function wanderEntity(entity: Entity) {
+    // Stay still 80% of the time
+    const move = Math.random();
+    if (move < 0.8) {
+      return;
     }
 
+    entity.oldx = entity.newx;
+    entity.oldy = entity.newy;
+
+    if (Math.random() < 0.5) {
+      entity.newx += Math.random() < 0.5 ? -1 : 1;
+    } else {
+      entity.newy += Math.random() < 0.5 ? -1 : 1;
+    }
+    entity.newx = Math.max(0, Math.min(GRID_SIZE - 1, entity.newx));
+    entity.newy = Math.max(0, Math.min(GRID_SIZE - 1, entity.newy));
+  }
+
+  function gameTick() {
+    if (entityReady(barkeeper)) {
+      wanderEntity(barkeeper);
+    }
+    drawEntity(barkeeper);
+  }
+
+  const TICK_MS = 50;
+  setInterval(gameTick, TICK_MS);
+
+  // Render loop
+  function render() {
     if (gridDirty) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, gridTexture);
