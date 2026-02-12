@@ -1,6 +1,6 @@
 <template>
   <ContainerBox>
-    <canvas ref="canvas" width="512" height="512"></canvas>
+    <canvas ref="canvas" width="512" height="768"></canvas>
   </ContainerBox>
 </template>
 
@@ -65,6 +65,7 @@ function createProgram(
 
 onMounted(async () => {
   const gl = canvas.value!.getContext("webgl")!;
+  gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
 
   const vs = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
   const fs = createShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
@@ -86,7 +87,7 @@ onMounted(async () => {
 
   // Sprites texture
   const spritesImage = await loadImage(spritesUrl);
-  const spriteCount = spritesImage.width / 5;
+  const spriteCount = spritesImage.width / 16;
   const spritesTexture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(gl.TEXTURE_2D, spritesTexture);
