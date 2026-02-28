@@ -19,7 +19,8 @@ type Entity = {
   newx: number;
   newy: number;
   render: string;
-  color: Color;
+  primaryColor: Color;
+  secondaryColor: Color;
   speed: number;
   tickCount: number;
 };
@@ -120,7 +121,7 @@ onMounted(async () => {
   gl.uniform1i(gl.getUniformLocation(program, "u_atlas"), 1);
   gl.uniform1f(gl.getUniformLocation(program, "u_atlasCount"), spriteCount);
 
-  // --- Grid texture (R: sprite index + 1, GBA: unused) ---
+  // --- Grid texture (R: sprite index + 1, GBA: primary color) ---
   const gridData = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
   const gridTexture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE0);
@@ -142,14 +143,45 @@ onMounted(async () => {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.uniform1i(gl.getUniformLocation(program, "u_grid"), 0);
 
+  // --- Color texture (RGB: secondary color) ---
+  const colorData = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
+  const colorTexture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, colorTexture);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA,
+    GRID_SIZE,
+    GRID_SIZE,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    colorData,
+  );
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.uniform1i(gl.getUniformLocation(program, "u_colors"), 2);
+
   let gridDirty = false;
 
-  function setCell(x: number, y: number, sprite: string) {
+  function setCell(
+    x: number,
+    y: number,
+    sprite: string,
+    primary: Color,
+    secondary: Color,
+  ) {
     const offset = (y * GRID_SIZE + x) * 4;
     gridData[offset] = spriteNames.indexOf(sprite) + 1;
-    gridData[offset + 1] = 0;
-    gridData[offset + 2] = 0;
-    gridData[offset + 3] = 0;
+    gridData[offset + 1] = primary.R;
+    gridData[offset + 2] = primary.G;
+    gridData[offset + 3] = primary.B;
+    colorData[offset] = secondary.R;
+    colorData[offset + 1] = secondary.G;
+    colorData[offset + 2] = secondary.B;
     gridDirty = true;
   }
 
@@ -159,13 +191,22 @@ onMounted(async () => {
     gridData[offset + 1] = 0;
     gridData[offset + 2] = 0;
     gridData[offset + 3] = 0;
+    colorData[offset] = 0;
+    colorData[offset + 1] = 0;
+    colorData[offset + 2] = 0;
     gridDirty = true;
   }
 
   function drawEntity(entity: Entity) {
     if (entity.oldx !== undefined && entity.oldy !== undefined)
       clearCell(entity.oldx, entity.oldy);
-    setCell(entity.newx, entity.newy, entity.render);
+    setCell(
+      entity.newx,
+      entity.newy,
+      entity.render,
+      entity.primaryColor,
+      entity.secondaryColor,
+    );
   }
 
   // Game loop
@@ -173,10 +214,15 @@ onMounted(async () => {
     render: "BARKEEP",
     newx: Math.floor(GRID_SIZE / 2),
     newy: Math.floor(GRID_SIZE / 2),
-    color: {
-      R: 235,
-      G: 152,
-      B: 52,
+    primaryColor: {
+      R: 52,
+      G: 128,
+      B: 235,
+    },
+    secondaryColor: {
+      R: 255,
+      G: 255,
+      B: 255,
     },
     speed: 2,
     tickCount: 0,
@@ -235,6 +281,19 @@ onMounted(async () => {
         gl.RGBA,
         gl.UNSIGNED_BYTE,
         gridData,
+      );
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, colorTexture);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        GRID_SIZE,
+        GRID_SIZE,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        colorData,
       );
       gridDirty = false;
     }

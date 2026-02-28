@@ -3,6 +3,7 @@ varying vec2 v_uv;
 uniform float u_gridSize;
 uniform sampler2D u_grid;
 uniform sampler2D u_atlas;
+uniform sampler2D u_colors;
 uniform float u_atlasCount;
 
 vec4 drawSprite(float spriteIdx, vec2 uv) {
@@ -33,15 +34,22 @@ void main() {
         + step(1.0 - thickness / u_gridSize, v_uv.y);
   float outline = clamp(edge, 0.0, 1.0);
 
-  // Look up sprite index for this cell from the grid texture
+  // Look up sprite index and colors for this cell from the grid textures
   vec2 gridUV = (cellId + 0.5) / u_gridSize;
   vec4 cellData = texture2D(u_grid, gridUV);
   float spriteIdx = floor(cellData.r * 255.0 + 0.5);
+  vec3 primaryColor = cellData.gba;
+  vec4 colorData = texture2D(u_colors, gridUV);
+  vec3 secondaryColor = colorData.rgb;
 
   vec3 color = mix(vec3(0.0), vec3(0.3), outline);
 
   vec4 sprite = drawSprite(spriteIdx, cell);
-  color = mix(color, sprite.rgb, sprite.a);
+  if (sprite.a > 0.0) {
+    float lum = dot(sprite.rgb, vec3(0.299, 0.587, 0.114));
+    vec3 tinted = mix(primaryColor, secondaryColor, lum);
+    color = mix(color, tinted, sprite.a);
+  }
 
   gl_FragColor = vec4(color, 1.0);
 }
