@@ -9,7 +9,7 @@ import ContainerBox from "@/components/ContainerBox.vue";
 import { ref, onMounted } from "vue";
 import vertexShaderSource from "@/shaders/checker.vert?raw";
 import fragmentShaderSource from "@/shaders/checker.frag?raw";
-import spritesUrl from "@/assets/sprites.png";
+import barkeepUrl from "@/assets/DwarfBarkeep.png";
 
 type Color = { R: number; G: number; B: number };
 
@@ -18,26 +18,32 @@ type Entity = {
   oldy?: number;
   newx: number;
   newy: number;
-  render: string;
+  render: number;
   color: Color;
   speed: number;
   tickCount: number;
 };
 
-// prettier-ignore
-const glyphKeys = [
-  'A','B','C','D','E','F','G','H','I','J','K','L','M',
-  'N','O','P','Q','R','S','T','U','V','W','X','Y','Z','WALL',
-];
-const glyphIndex: Record<string, number> = {};
-glyphKeys.forEach((key, i) => {
-  glyphIndex[key] = i;
-});
+const spriteUrls = [barkeepUrl]; // index 0 = barkeep
 
-async function loadImage(src: string): Promise<ImageBitmap> {
-  const resp = await fetch(src);
-  const blob = await resp.blob();
-  return createImageBitmap(blob);
+async function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+function buildAtlas(images: HTMLImageElement[]): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = images.length * 16;
+  canvas.height = 24;
+  const ctx = canvas.getContext("2d")!;
+  images.forEach((img, i) => {
+    ctx.drawImage(img, i * 16, 0, 16, 24);
+  });
+  return canvas;
 }
 
 const GRID_SIZE = 32;
@@ -85,28 +91,30 @@ onMounted(async () => {
   gl.vertexAttribPointer(a_position, 2, gl.FLOAT, false, 0, 0);
   gl.uniform1f(gl.getUniformLocation(program, "u_gridSize"), GRID_SIZE);
 
-  // Sprites texture
-  const spritesImage = await loadImage(spritesUrl);
-  const spriteCount = spritesImage.width / 16;
-  const spritesTexture = gl.createTexture();
+  // Build sprite atlas from all sprite images
+  const spriteImages = await Promise.all(spriteUrls.map(loadImage));
+  const atlasCanvas = buildAtlas(spriteImages);
+  const spriteCount = spriteImages.length;
+
+  const atlasTexture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE1);
-  gl.bindTexture(gl.TEXTURE_2D, spritesTexture);
+  gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
   gl.texImage2D(
     gl.TEXTURE_2D,
     0,
     gl.RGBA,
     gl.RGBA,
     gl.UNSIGNED_BYTE,
-    spritesImage,
+    atlasCanvas,
   );
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.uniform1i(gl.getUniformLocation(program, "u_sprites"), 1);
-  gl.uniform1f(gl.getUniformLocation(program, "u_spriteCount"), spriteCount);
+  gl.uniform1i(gl.getUniformLocation(program, "u_atlas"), 1);
+  gl.uniform1f(gl.getUniformLocation(program, "u_atlasCount"), spriteCount);
 
-  // --- Grid texture (RGBA: letter index, R, G, B) ---
+  // --- Grid texture (R: sprite index + 1, GBA: unused) ---
   const gridData = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
   const gridTexture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE0);
@@ -130,17 +138,12 @@ onMounted(async () => {
 
   let gridDirty = false;
 
-  function setCell(
-    x: number,
-    y: number,
-    letter: string,
-    color: { R: number; G: number; B: number },
-  ) {
+  function setCell(x: number, y: number, spriteIndex: number) {
     const offset = (y * GRID_SIZE + x) * 4;
-    gridData[offset] = (glyphIndex[letter] ?? 0) + 1;
-    gridData[offset + 1] = color.R;
-    gridData[offset + 2] = color.G;
-    gridData[offset + 3] = color.B;
+    gridData[offset] = spriteIndex + 1;
+    gridData[offset + 1] = 0;
+    gridData[offset + 2] = 0;
+    gridData[offset + 3] = 0;
     gridDirty = true;
   }
 
@@ -156,12 +159,12 @@ onMounted(async () => {
   function drawEntity(entity: Entity) {
     if (entity.oldx !== undefined && entity.oldy !== undefined)
       clearCell(entity.oldx, entity.oldy);
-    setCell(entity.newx, entity.newy, entity.render, entity.color);
+    setCell(entity.newx, entity.newy, entity.render);
   }
 
   // Game loop
   const barkeeper: Entity = {
-    render: "B",
+    render: 0, // index into spriteUrls
     newx: Math.floor(GRID_SIZE / 2),
     newy: Math.floor(GRID_SIZE / 2),
     color: {

@@ -2,23 +2,23 @@ precision mediump float;
 varying vec2 v_uv;
 uniform float u_gridSize;
 uniform sampler2D u_grid;
-uniform sampler2D u_sprites;
-uniform float u_spriteCount;
+uniform sampler2D u_atlas;
+uniform float u_atlasCount;
 
-float drawGlyph(float letter, vec2 uv) {
-  if (letter < 0.5) return 0.0;
+vec4 drawSprite(float spriteIdx, vec2 uv) {
+  if (spriteIdx < 0.5) return vec4(0.0);
 
   float col = floor(uv.x * 16.0);
   float row = floor(uv.y * 24.0);
   col = clamp(col, 0.0, 15.0);
   row = clamp(row, 0.0, 23.0);
 
-  float letterIdx = letter - 1.0;
+  float idx = spriteIdx - 1.0;
   float glyphRow = 23.0 - row;
-  float spritesWidth = u_spriteCount * 16.0;
-  vec2 spriteUV = vec2((letterIdx * 16.0 + col + 0.5) / spritesWidth, (glyphRow + 0.5) / 24.0);
+  float atlasWidth = u_atlasCount * 16.0;
+  vec2 spriteUV = vec2((idx * 16.0 + col + 0.5) / atlasWidth, (glyphRow + 0.5) / 24.0);
 
-  return step(0.5, texture2D(u_sprites, spriteUV).r);
+  return texture2D(u_atlas, spriteUV);
 }
 
 void main() {
@@ -33,15 +33,15 @@ void main() {
         + step(1.0 - thickness / u_gridSize, v_uv.y);
   float outline = clamp(edge, 0.0, 1.0);
 
-  // Look up letter and color for this cell from the grid texture
+  // Look up sprite index for this cell from the grid texture
   vec2 gridUV = (cellId + 0.5) / u_gridSize;
   vec4 cellData = texture2D(u_grid, gridUV);
-  float letter = floor(cellData.r * 255.0 + 0.5);
-  vec3 glyphColor = cellData.gba;
-
-  float glyph = drawGlyph(letter, cell);
+  float spriteIdx = floor(cellData.r * 255.0 + 0.5);
 
   vec3 color = mix(vec3(0.0), vec3(0.3), outline);
-  color = mix(color, glyphColor, glyph);
+
+  vec4 sprite = drawSprite(spriteIdx, cell);
+  color = mix(color, sprite.rgb, sprite.a);
+
   gl_FragColor = vec4(color, 1.0);
 }
