@@ -28,11 +28,7 @@ const spriteMap: Record<string, string> = {
   BARKEEP: barkeepUrl,
 };
 
-const spriteKeys = Object.keys(spriteMap);
-const spriteIndex: Record<string, number> = {};
-spriteKeys.forEach((key, i) => {
-  spriteIndex[key] = i;
-});
+const spriteNames = Object.keys(spriteMap);
 
 async function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -101,7 +97,7 @@ onMounted(async () => {
 
   // Build sprite atlas from all sprite images
   const spriteImages = await Promise.all(
-    spriteKeys.map((k) => loadImage(spriteMap[k]!)),
+    spriteNames.map((k) => loadImage(spriteMap[k]!)),
   );
   const atlasCanvas = buildAtlas(spriteImages);
   const spriteCount = spriteImages.length;
@@ -150,7 +146,7 @@ onMounted(async () => {
 
   function setCell(x: number, y: number, sprite: string) {
     const offset = (y * GRID_SIZE + x) * 4;
-    gridData[offset] = (spriteIndex[sprite] ?? 0) + 1;
+    gridData[offset] = spriteNames.indexOf(sprite) + 1;
     gridData[offset + 1] = 0;
     gridData[offset + 2] = 0;
     gridData[offset + 3] = 0;
