@@ -18,13 +18,21 @@ type Entity = {
   oldy?: number;
   newx: number;
   newy: number;
-  render: number;
+  render: string;
   color: Color;
   speed: number;
   tickCount: number;
 };
 
-const spriteUrls = [barkeepUrl]; // index 0 = barkeep
+const spriteMap: Record<string, string> = {
+  BARKEEP: barkeepUrl,
+};
+
+const spriteKeys = Object.keys(spriteMap);
+const spriteIndex: Record<string, number> = {};
+spriteKeys.forEach((key, i) => {
+  spriteIndex[key] = i;
+});
 
 async function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -92,7 +100,9 @@ onMounted(async () => {
   gl.uniform1f(gl.getUniformLocation(program, "u_gridSize"), GRID_SIZE);
 
   // Build sprite atlas from all sprite images
-  const spriteImages = await Promise.all(spriteUrls.map(loadImage));
+  const spriteImages = await Promise.all(
+    spriteKeys.map((k) => loadImage(spriteMap[k]!)),
+  );
   const atlasCanvas = buildAtlas(spriteImages);
   const spriteCount = spriteImages.length;
 
@@ -138,9 +148,9 @@ onMounted(async () => {
 
   let gridDirty = false;
 
-  function setCell(x: number, y: number, spriteIndex: number) {
+  function setCell(x: number, y: number, sprite: string) {
     const offset = (y * GRID_SIZE + x) * 4;
-    gridData[offset] = spriteIndex + 1;
+    gridData[offset] = (spriteIndex[sprite] ?? 0) + 1;
     gridData[offset + 1] = 0;
     gridData[offset + 2] = 0;
     gridData[offset + 3] = 0;
@@ -164,7 +174,7 @@ onMounted(async () => {
 
   // Game loop
   const barkeeper: Entity = {
-    render: 0, // index into spriteUrls
+    render: "BARKEEP",
     newx: Math.floor(GRID_SIZE / 2),
     newy: Math.floor(GRID_SIZE / 2),
     color: {
