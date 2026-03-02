@@ -75,7 +75,7 @@ function createProgram(
 }
 
 onMounted(async () => {
-  const gl = canvas.value!.getContext("webgl")!;
+  const gl = canvas.value!.getContext("webgl", { antialias: false })!;
   gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
 
   const vs = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
@@ -215,9 +215,9 @@ onMounted(async () => {
     newx: Math.floor(GRID_SIZE / 2),
     newy: Math.floor(GRID_SIZE / 2),
     primaryColor: {
-      R: 52,
-      G: 128,
-      B: 235,
+      R: 230,
+      G: 30,
+      B: 20,
     },
     secondaryColor: {
       R: 255,
@@ -305,3 +305,9 @@ onMounted(async () => {
   requestAnimationFrame(render);
 });
 </script>
+
+<style scoped>
+canvas {
+  image-rendering: pixelated;
+}
+</style>
