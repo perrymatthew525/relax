@@ -1,0 +1,360 @@
+import { defineStore } from "pinia";
+import vertexShaderSource from "@/shaders/checker.vert?raw";
+import fragmentShaderSource from "@/shaders/checker.frag?raw";
+import { ref } from "vue";
+import { useEntitiesStore } from "./useEntitiesStore";
+
+export const GRID_SIZE = 32;
+
+enum TextureUnit {
+  Grid = 0,
+  SpriteSheet = 1,
+  Colors = 2,
+}
+
+function _createShader(
+  gl: WebGLRenderingContext,
+  type: number,
+  source: string,
+) {
+  const shader = gl.createShader(type)!;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  return shader;
+}
+
+function _createProgram(
+  gl: WebGLRenderingContext,
+  vs: WebGLShader,
+  fs: WebGLShader,
+) {
+  const program = gl.createProgram()!;
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  return program;
+}
+
+export const useViewStore = defineStore("view", () => {
+  const canvas = ref<HTMLCanvasElement | undefined>(undefined);
+  const gl = ref<WebGLRenderingContext | undefined>(undefined);
+  const vs = ref<WebGLShader | undefined>(undefined);
+  const fs = ref<WebGLShader | undefined>(undefined);
+  const program = ref<WebGLProgram | undefined>(undefined);
+
+  const gridDirty = ref<boolean>(false);
+
+  const gridData = ref<Uint8Array<ArrayBuffer> | undefined>(undefined);
+  const gridTexture = ref<WebGLTexture | undefined>(undefined);
+  const colorData = ref<Uint8Array<ArrayBuffer> | undefined>(undefined);
+  const colorTexture = ref<WebGLTexture | undefined>(undefined);
+
+  const entities = useEntitiesStore();
+
+  function initializeWebGL() {
+    gl.value = canvas.value!.getContext("webgl", { antialias: false })!;
+    gl.value.viewport(
+      0,
+      0,
+      gl.value.drawingBufferWidth,
+      gl.value.drawingBufferHeight,
+    );
+
+    vs.value = _createShader(
+      gl.value,
+      gl.value.VERTEX_SHADER,
+      vertexShaderSource,
+    );
+    fs.value = _createShader(
+      gl.value,
+      gl.value.FRAGMENT_SHADER,
+      fragmentShaderSource,
+    );
+    program.value = _createProgram(gl.value, vs.value, fs.value);
+
+    const positionBuffer = gl.value.createBuffer();
+    gl.value.bindBuffer(gl.value.ARRAY_BUFFER, positionBuffer);
+    gl.value.bufferData(
+      gl.value.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+      gl.value.STATIC_DRAW,
+    );
+
+    const a_position = gl.value.getAttribLocation(program.value, "a_position");
+    gl.value.useProgram(program.value);
+    gl.value.enableVertexAttribArray(a_position);
+    gl.value.vertexAttribPointer(a_position, 2, gl.value.FLOAT, false, 0, 0);
+    gl.value.uniform1f(
+      gl.value.getUniformLocation(program.value, "u_gridSize"),
+      GRID_SIZE,
+    );
+  }
+
+  function createGridTexture() {
+    if (!gl.value || !program.value) {
+      console.error("useViewStore | createSpriteTexture | Not ready.");
+      return;
+    }
+
+    gridData.value = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
+    gridTexture.value = gl.value.createTexture();
+    gl.value.activeTexture(gl.value.TEXTURE0 + TextureUnit.Grid);
+    gl.value.bindTexture(gl.value.TEXTURE_2D, gridTexture.value);
+    gl.value.texImage2D(
+      gl.value.TEXTURE_2D,
+      0,
+      gl.value.RGBA,
+      GRID_SIZE,
+      GRID_SIZE,
+      0,
+      gl.value.RGBA,
+      gl.value.UNSIGNED_BYTE,
+      gridData.value,
+    );
+    gl.value.texParameteri(
+      gl.value.TEXTURE_2D,
+      gl.value.TEXTURE_MIN_FILTER,
+      gl.value.NEAREST,
+    );
+    gl.value.texParameteri(
+      gl.value.TEXTURE_2D,
+      gl.value.TEXTURE_MAG_FILTER,
+      gl.value.NEAREST,
+    );
+    gl.value.texParameteri(
+      gl.value.TEXTURE_2D,
+      gl.value.TEXTURE_WRAP_S,
+      gl.value.CLAMP_TO_EDGE,
+    );
+    gl.value.texParameteri(
+      gl.value.TEXTURE_2D,
+      gl.value.TEXTURE_WRAP_T,
+      gl.value.CLAMP_TO_EDGE,
+    );
+    gl.value.uniform1i(
+      gl.value.getUniformLocation(program.value, "u_grid"),
+      TextureUnit.Grid,
+    );
+  }
+
+  function createSpritesTexture() {
+    if (!gl.value || !program.value) {
+      console.error("useViewStore | createSpriteTexture | Not ready.");
+      return;
+    }
+
+    const spritesTexture = gl.value.createTexture();
+    gl.value.activeTexture(gl.value.TEXTURE0 + TextureUnit.SpriteSheet);
+    gl.value.bindTexture(gl.value.TEXTURE_2D, spritesTexture);
+    if (entities.spriteSheet)
+      gl.value.texImage2D(
+        gl.value.TEXTURE_2D,
+        0,
+        gl.value.RGBA,
+        gl.value.RGBA,
+        gl.value.UNSIGNED_BYTE,
+        entities.spriteSheet,
+      );
+    gl.value.texParameteri(
+      gl.value.TEXTURE_2D,
+      gl.value.TEXTURE_MIN_FILTER,
+      gl.value.NEAREST,
+    );
+    gl.value.texParameteri(
+      gl.value.TEXTURE_2D,
+      gl.value.TEXTURE_MAG_FILTER,
+      gl.value.NEAREST,
+    );
+    gl.value.texParameteri(
+      gl.value.TEXTURE_2D,
+      gl.value.TEXTURE_WRAP_S,
+      gl.value.CLAMP_TO_EDGE,
+    );
+    gl.value.texParameteri(
+      gl.value.TEXTURE_2D,
+      gl.value.TEXTURE_WRAP_T,
+      gl.value.CLAMP_TO_EDGE,
+    );
+    gl.value.uniform1i(
+      gl.value.getUniformLocation(program.value, "u_spriteSheet"),
+      TextureUnit.SpriteSheet,
+    );
+    gl.value.uniform1f(
+      gl.value.getUniformLocation(program.value, "u_spriteCount"),
+      entities.spriteCount,
+    );
+  }
+
+  function createColorTexture() {
+    if (!gl.value || !program.value) {
+      console.error("useViewStore | createSpriteTexture | Not ready.");
+      return;
+    }
+
+    colorData.value = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
+    colorTexture.value = gl.value.createTexture();
+    gl.value.activeTexture(gl.value.TEXTURE0 + TextureUnit.Colors);
+    gl.value.bindTexture(gl.value.TEXTURE_2D, colorTexture.value);
+    gl.value.texImage2D(
+      gl.value.TEXTURE_2D,
+      0,
+      gl.value.RGBA,
+      GRID_SIZE,
+      GRID_SIZE,
+      0,
+      gl.value.RGBA,
+      gl.value.UNSIGNED_BYTE,
+      colorData.value,
+    );
+    gl.value.texParameteri(
+      gl.value.TEXTURE_2D,
+      gl.value.TEXTURE_MIN_FILTER,
+      gl.value.NEAREST,
+    );
+    gl.value.texParameteri(
+      gl.value.TEXTURE_2D,
+      gl.value.TEXTURE_MAG_FILTER,
+      gl.value.NEAREST,
+    );
+    gl.value.texParameteri(
+      gl.value.TEXTURE_2D,
+      gl.value.TEXTURE_WRAP_S,
+      gl.value.CLAMP_TO_EDGE,
+    );
+    gl.value.texParameteri(
+      gl.value.TEXTURE_2D,
+      gl.value.TEXTURE_WRAP_T,
+      gl.value.CLAMP_TO_EDGE,
+    );
+    gl.value.uniform1i(
+      gl.value.getUniformLocation(program.value, "u_colors"),
+      TextureUnit.Colors,
+    );
+  }
+
+  function setCell(x: number, y: number, spriteid: string) {
+    const sprite = entities.get(spriteid);
+    if (!gridData.value || !colorData.value) {
+      console.error(
+        "useViewStore | setCell | gridData or colorData is undefined.",
+      );
+      return;
+    }
+    if (!sprite) {
+      console.error("useViewStore | setCell | No sprite found.");
+      return;
+    }
+
+    const spriteIndex = entities.getSpriteIndex(sprite.name) + 1;
+    const offset = (y * GRID_SIZE + x) * 4;
+    gridData.value[offset] = spriteIndex;
+    gridData.value[offset + 1] = sprite.primaryColor.R;
+    gridData.value[offset + 2] = sprite.primaryColor.G;
+    gridData.value[offset + 3] = sprite.primaryColor.B;
+    colorData.value[offset] = sprite.secondaryColor.R;
+    colorData.value[offset + 1] = sprite.secondaryColor.G;
+    colorData.value[offset + 2] = sprite.secondaryColor.B;
+    gridDirty.value = true;
+  }
+
+  function clearCell(x: number, y: number) {
+    if (!gridData.value || !colorData.value) {
+      console.error(
+        "useViewStore | clearCell | gridData or colorData is undefined.",
+      );
+      return;
+    }
+
+    const offset = (y * GRID_SIZE + x) * 4;
+    gridData.value[offset] = 0;
+    gridData.value[offset + 1] = 0;
+    gridData.value[offset + 2] = 0;
+    gridData.value[offset + 3] = 0;
+    colorData.value[offset] = 0;
+    colorData.value[offset + 1] = 0;
+    colorData.value[offset + 2] = 0;
+    gridDirty.value = true;
+  }
+
+  function render() {
+    if (
+      !gl.value ||
+      !gridData.value ||
+      !colorData.value ||
+      !gridTexture.value ||
+      !colorTexture.value
+    ) {
+      console.error("useViewStore | createSpriteTexture | Not ready.");
+      return;
+    }
+
+    if (gridDirty.value) {
+      gl.value.activeTexture(gl.value.TEXTURE0);
+      gl.value.bindTexture(gl.value.TEXTURE_2D, gridTexture.value);
+      gl.value.texImage2D(
+        gl.value.TEXTURE_2D,
+        0,
+        gl.value.RGBA,
+        GRID_SIZE,
+        GRID_SIZE,
+        0,
+        gl.value.RGBA,
+        gl.value.UNSIGNED_BYTE,
+        gridData.value,
+      );
+      gl.value.activeTexture(gl.value.TEXTURE2);
+      gl.value.bindTexture(gl.value.TEXTURE_2D, colorTexture.value);
+      gl.value.texImage2D(
+        gl.value.TEXTURE_2D,
+        0,
+        gl.value.RGBA,
+        GRID_SIZE,
+        GRID_SIZE,
+        0,
+        gl.value.RGBA,
+        gl.value.UNSIGNED_BYTE,
+        colorData.value,
+      );
+      gridDirty.value = false;
+    }
+
+    gl.value.drawArrays(gl.value.TRIANGLES, 0, 6);
+    requestAnimationFrame(render);
+  }
+
+  function attachEntityToMouse(entityid: string) {
+    const entity = entities.get(entityid);
+    if (!entity) return;
+
+    canvas.value!.addEventListener("mousemove", (e) => {
+      const rect = canvas.value!.getBoundingClientRect();
+      const uvX = (e.clientX - rect.left) / rect.width;
+      const uvY = 1.0 - (e.clientY - rect.top) / rect.height;
+      const cellX = Math.floor(uvX * GRID_SIZE);
+      const cellY = Math.floor(uvY * GRID_SIZE);
+      if (cellX >= 0 && cellX < GRID_SIZE && cellY >= 0 && cellY < GRID_SIZE) {
+        entity.newx = cellX;
+        entity.newy = cellY;
+      }
+    });
+  }
+
+  function teardown() {}
+
+  function init(cvs?: HTMLCanvasElement) {
+    teardown();
+
+    if (!cvs) {
+      console.error("useViewStore | init | No HTMLCanvasElement found.");
+      return;
+    }
+    canvas.value = cvs;
+
+    initializeWebGL();
+    createGridTexture();
+    createSpritesTexture();
+    createColorTexture();
+  }
+
+  return { init, setCell, clearCell, render, attachEntityToMouse, canvas };
+});

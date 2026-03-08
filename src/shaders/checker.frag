@@ -2,9 +2,9 @@ precision mediump float;
 varying vec2 v_uv;
 uniform float u_gridSize;
 uniform sampler2D u_grid;
-uniform sampler2D u_atlas;
+uniform sampler2D u_spriteSheet;
 uniform sampler2D u_colors;
-uniform float u_atlasCount;
+uniform float u_spriteCount;
 
 vec4 drawSprite(float spriteIdx, vec2 uv) {
   if (spriteIdx < 0.5) return vec4(0.0);
@@ -16,10 +16,10 @@ vec4 drawSprite(float spriteIdx, vec2 uv) {
 
   float idx = spriteIdx - 1.0;
   float glyphRow = 23.0 - row;
-  float atlasWidth = u_atlasCount * 16.0;
+  float atlasWidth = u_spriteCount * 16.0;
   vec2 spriteUV = vec2((idx * 16.0 + col + 0.5) / atlasWidth, (glyphRow + 0.5) / 24.0);
 
-  return texture2D(u_atlas, spriteUV);
+  return texture2D(u_spriteSheet, spriteUV);
 }
 
 void main() {
