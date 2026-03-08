@@ -10,20 +10,9 @@ import { ref, onMounted } from "vue";
 import vertexShaderSource from "@/shaders/checker.vert?raw";
 import fragmentShaderSource from "@/shaders/checker.frag?raw";
 import barkeepUrl from "@/assets/DwarfBarkeep.png";
+import type { Entity } from "@/composables/useEntities";
 
 type Color = { R: number; G: number; B: number };
-
-type Entity = {
-  oldx?: number;
-  oldy?: number;
-  newx: number;
-  newy: number;
-  render: string;
-  primaryColor: Color;
-  secondaryColor: Color;
-  speed: number;
-  tickCount: number;
-};
 
 const spriteMap: Record<string, string> = {
   BARKEEP: barkeepUrl,
@@ -200,6 +189,8 @@ onMounted(async () => {
   function drawEntity(entity: Entity) {
     if (entity.oldx !== undefined && entity.oldy !== undefined)
       clearCell(entity.oldx, entity.oldy);
+    entity.oldx = entity.newx;
+    entity.oldy = entity.newy;
     setCell(
       entity.newx,
       entity.newy,
@@ -220,11 +211,28 @@ onMounted(async () => {
       B: 20,
     },
     secondaryColor: {
-      R: 255,
-      G: 255,
-      B: 255,
+      R: 235,
+      G: 198,
+      B: 138,
     },
     speed: 2,
+    tickCount: 0,
+  };
+  const ghost: Entity = {
+    render: "BARKEEP",
+    newx: 0,
+    newy: 0,
+    primaryColor: {
+      R: 102,
+      G: 150,
+      B: 217,
+    },
+    secondaryColor: {
+      R: 198,
+      G: 218,
+      B: 247,
+    },
+    speed: 0,
     tickCount: 0,
   };
 
@@ -244,9 +252,6 @@ onMounted(async () => {
       return;
     }
 
-    entity.oldx = entity.newx;
-    entity.oldy = entity.newy;
-
     if (Math.random() < 0.5) {
       entity.newx += Math.random() < 0.5 ? -1 : 1;
     } else {
@@ -261,6 +266,7 @@ onMounted(async () => {
       wanderEntity(barkeeper);
     }
     drawEntity(barkeeper);
+    drawEntity(ghost);
   }
 
   const TICK_MS = 50;
@@ -303,6 +309,20 @@ onMounted(async () => {
   }
 
   requestAnimationFrame(render);
+
+  // Mouse hover listener
+  canvas.value!.addEventListener("mousemove", (e) => {
+    const rect = canvas.value!.getBoundingClientRect();
+    const uvX = (e.clientX - rect.left) / rect.width;
+    const uvY = 1.0 - (e.clientY - rect.top) / rect.height;
+    const cellX = Math.floor(uvX * GRID_SIZE);
+    const cellY = Math.floor(uvY * GRID_SIZE);
+    if (cellX >= 0 && cellX < GRID_SIZE && cellY >= 0 && cellY < GRID_SIZE) {
+      ghost.newx = cellX;
+      ghost.newy = cellY;
+      console.log(`Cell: (${cellX}, ${cellY})`);
+    }
+  });
 });
 </script>
 
