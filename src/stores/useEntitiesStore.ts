@@ -1,6 +1,14 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
-import barkeepUrl from "@/assets/DwarfBarkeep.png";
+import barkeepUrl from "@/assets/Barkeep.png";
+import woodPlasterEUrl from "@/assets/WoodPlasterE.png";
+import woodPlasterNUrl from "@/assets/WoodPlasterN.png";
+import woodPlasterNEUrl from "@/assets/WoodPlasterNE.png";
+import woodPlasterNWUrl from "@/assets/WoodPlasterNW.png";
+import woodPlasterSUrl from "@/assets/WoodPlasterS.png";
+import woodPlasterSEUrl from "@/assets/WoodPlasterSE.png";
+import woodPlasterSWUrl from "@/assets/WoodPlasterSW.png";
+import woodPlasterWUrl from "@/assets/WoodPlasterW.png";
 import { GRID_SIZE, useViewStore } from "./useViewStore";
 
 export type Color = { R: number; G: number; B: number };
@@ -9,9 +17,8 @@ export type Entity = {
   id: string;
   oldx?: number;
   oldy?: number;
-  newx: number;
-  newy: number;
-  // MP | TODO: Call this name
+  x: number;
+  y: number;
   name: string;
   primaryColor: Color;
   secondaryColor: Color;
@@ -41,7 +48,16 @@ async function _loadImage(src: string): Promise<HTMLImageElement> {
 
 export const useEntitiesStore = defineStore("entities", () => {
   const spriteMap: Record<string, string> = {
-    BARKEEP: barkeepUrl,
+    Barkeep: barkeepUrl,
+    // Wood Plaster Wall Tiles
+    WoodPlasterE: woodPlasterEUrl,
+    WoodPlasterN: woodPlasterNUrl,
+    WoodPlasterNE: woodPlasterNEUrl,
+    WoodPlasterNW: woodPlasterNWUrl,
+    WoodPlasterS: woodPlasterSUrl,
+    WoodPlasterSE: woodPlasterSEUrl,
+    WoodPlasterSW: woodPlasterSWUrl,
+    WoodPlasterW: woodPlasterWUrl,
   };
   const spriteNames = Object.keys(spriteMap);
   const entities = ref<Entity[]>([]);
@@ -85,8 +101,8 @@ export const useEntitiesStore = defineStore("entities", () => {
   }): string {
     const entity: Entity = {
       ...opts,
-      newx: opts.newx ?? 0,
-      newy: opts.newy ?? 0,
+      x: opts.newx ?? 0,
+      y: opts.newy ?? 0,
       id: crypto.randomUUID(),
       tickCount: 0,
     };
@@ -97,7 +113,7 @@ export const useEntitiesStore = defineStore("entities", () => {
   //#region Specific entities
   function createBarkeep(): string {
     return createEntity({
-      name: "BARKEEP",
+      name: "Barkeep",
       newx: Math.floor(GRID_SIZE / 2),
       newy: Math.floor(GRID_SIZE / 2),
       primaryColor: { R: 230, G: 150, B: 20 },
@@ -108,7 +124,7 @@ export const useEntitiesStore = defineStore("entities", () => {
 
   function createGhost(): string {
     return createEntity({
-      name: "BARKEEP",
+      name: "Barkeep",
       primaryColor: { R: 102, G: 150, B: 217 },
       secondaryColor: { R: 198, G: 218, B: 247 },
       speed: 0,
@@ -127,9 +143,15 @@ export const useEntitiesStore = defineStore("entities", () => {
 
     if (entity.oldx !== undefined && entity.oldy !== undefined)
       view.clearCell(entity.oldx, entity.oldy);
-    entity.oldx = entity.newx;
-    entity.oldy = entity.newy;
-    view.setCell(entity.newx, entity.newy, entity.id);
+    entity.oldx = entity.x;
+    entity.oldy = entity.y;
+    view.setCell(entity.x, entity.y, entity.id);
+  }
+
+  function drawEntities() {
+    for (const id of entityMap.value.keys()) {
+      drawEntity(id);
+    }
   }
 
   function entityReady(entityid: string): boolean {
@@ -163,12 +185,12 @@ export const useEntitiesStore = defineStore("entities", () => {
     }
 
     if (Math.random() < 0.5) {
-      entity.newx += Math.random() < 0.5 ? -1 : 1;
+      entity.x += Math.random() < 0.5 ? -1 : 1;
     } else {
-      entity.newy += Math.random() < 0.5 ? -1 : 1;
+      entity.y += Math.random() < 0.5 ? -1 : 1;
     }
-    entity.newx = Math.max(0, Math.min(GRID_SIZE - 1, entity.newx));
-    entity.newy = Math.max(0, Math.min(GRID_SIZE - 1, entity.newy));
+    entity.x = Math.max(0, Math.min(GRID_SIZE - 1, entity.x));
+    entity.y = Math.max(0, Math.min(GRID_SIZE - 1, entity.y));
   }
   //#endregion
   async function init() {
@@ -188,6 +210,7 @@ export const useEntitiesStore = defineStore("entities", () => {
     createBarkeep,
     createGhost,
     drawEntity,
+    drawEntities,
     entityReady,
     wanderEntity,
     entities,

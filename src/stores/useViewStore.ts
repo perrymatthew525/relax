@@ -333,8 +333,8 @@ export const useViewStore = defineStore("view", () => {
       const cellX = Math.floor(uvX * GRID_SIZE);
       const cellY = Math.floor(uvY * GRID_SIZE);
       if (cellX >= 0 && cellX < GRID_SIZE && cellY >= 0 && cellY < GRID_SIZE) {
-        entity.newx = cellX;
-        entity.newy = cellY;
+        entity.x = cellX;
+        entity.y = cellY;
       }
     });
   }
