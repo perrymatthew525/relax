@@ -20,10 +20,22 @@ onMounted(async () => {
   await entities.init();
   await view.init(canvasRef.value);
 
+  // MP | TODO: use the composable + registerSource pattern for characters
   const barkeeperid = entities.createBarkeep();
   const ghostid = entities.createGhost();
 
+  entities.registerSource(woodPlasterWalls.entities);
+
+  // MP | TODO: this createWall is only a test
+  woodPlasterWalls.createWall({
+    x: 1,
+    y: 1,
+    primaryColor: { R: 100, G: 150, B: 20 },
+    secondaryColor: { R: 150, G: 80, B: 200 },
+  });
+
   function gameTick() {
+    // MP | TODO: this should happen in a characters composable
     if (entities.entityReady(barkeeperid)) {
       entities.wanderEntity(barkeeperid);
     }

@@ -27,31 +27,16 @@ export function useWalls(type: WallTypes) {
     return wallMap.value.get(id);
   }
 
-  function getEntity(id: string): Entity | undefined {
-    const wall = get(id);
-    if (!wall) return undefined;
-
-    // MP | TODO: This function should figure out which wall tile to return
-    // based on this walls neighbors
-
-    const entity: Entity = {
+  // MP | TODO: This function should figure out which wall tile to return
+  // based on this walls neighbors
+  const entities = computed<Entity[]>(() => {
+    return [...wallMap.value.values()].map((wall) => ({
       ...wall,
       name: `${wallType.value}S`,
       speed: 0,
       tickCount: 0,
-    };
-
-    return entity;
-  }
-
-  function getEntities(): Entity[] {
-    const entities: Entity[] = [];
-    for (const id of wallMap.value.keys()) {
-      const entity = getEntity(id);
-      if (entity) entities.push(entity);
-    }
-    return entities;
-  }
+    }));
+  });
 
   function createWall(opts: {
     x: number;
@@ -66,5 +51,5 @@ export function useWalls(type: WallTypes) {
     walls.value.push(wall);
   }
 
-  return { get, getEntities, createWall };
+  return { get, entities, createWall };
 }

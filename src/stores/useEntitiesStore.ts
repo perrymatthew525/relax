@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, ref, shallowRef, type Ref } from "vue";
 import barkeepUrl from "@/assets/Barkeep.png";
 import woodPlasterEUrl from "@/assets/WoodPlasterE.png";
 import woodPlasterNUrl from "@/assets/WoodPlasterN.png";
@@ -61,17 +61,33 @@ export const useEntitiesStore = defineStore("entities", () => {
   };
   const spriteNames = Object.keys(spriteMap);
   const entities = ref<Entity[]>([]);
+  const externalSources = shallowRef<Ref<Entity[]>[]>([]);
 
   const spriteSheet = ref<HTMLCanvasElement | undefined>(undefined);
   const spriteCount = ref(0);
 
+  const allEntities = computed(() => {
+    const all: Entity[] = [...entities.value];
+    for (const source of externalSources.value) {
+      all.push(...source.value);
+    }
+    return all;
+  });
+
   const entityMap = computed(() => {
     const map = new Map<string, Entity>();
-    for (const entity of entities.value) {
+    for (const entity of allEntities.value) {
       map.set(entity.id, entity);
     }
     return map;
   });
+
+  function registerSource(source: Ref<Entity[]>): () => void {
+    externalSources.value = [...externalSources.value, source];
+    return () => {
+      externalSources.value = externalSources.value.filter((s) => s !== source);
+    };
+  }
 
   const view = useViewStore();
 
@@ -206,6 +222,7 @@ export const useEntitiesStore = defineStore("entities", () => {
     get,
     push,
     getSpriteIndex,
+    registerSource,
     createEntity,
     createBarkeep,
     createGhost,
@@ -213,7 +230,7 @@ export const useEntitiesStore = defineStore("entities", () => {
     drawEntities,
     entityReady,
     wanderEntity,
-    entities,
+    allEntities,
     spriteSheet,
     spriteCount,
   };
