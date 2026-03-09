@@ -80,7 +80,7 @@ export const useEntitiesStore = defineStore("entities", () => {
     return entityMap.value.get(id);
   }
 
-  function set(entity: Entity): string {
+  function push(entity: Entity): string {
     entities.value.push(entity);
     return entity.id;
   }
@@ -106,7 +106,7 @@ export const useEntitiesStore = defineStore("entities", () => {
       id: crypto.randomUUID(),
       tickCount: 0,
     };
-    return set(entity);
+    return push(entity);
   }
   //#endregion
 
@@ -204,7 +204,7 @@ export const useEntitiesStore = defineStore("entities", () => {
   return {
     init,
     get,
-    set,
+    push,
     getSpriteIndex,
     createEntity,
     createBarkeep,

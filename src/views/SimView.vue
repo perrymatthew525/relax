@@ -26,8 +26,8 @@ onMounted(async () => {
   woodPlasterWalls.createWall({
     x: 1,
     y: 1,
-    primaryColor: { R: 230, G: 150, B: 20 },
-    secondaryColor: { R: 230, G: 150, B: 20 },
+    primaryColor: { R: 100, G: 150, B: 20 },
+    secondaryColor: { R: 150, G: 80, B: 200 },
   });
 
   function gameTick() {
