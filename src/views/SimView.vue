@@ -23,13 +23,6 @@ onMounted(async () => {
   const barkeeperid = entities.createBarkeep();
   const ghostid = entities.createGhost();
 
-  woodPlasterWalls.createWall({
-    x: 1,
-    y: 1,
-    primaryColor: { R: 100, G: 150, B: 20 },
-    secondaryColor: { R: 150, G: 80, B: 200 },
-  });
-
   function gameTick() {
     if (entities.entityReady(barkeeperid)) {
       entities.wanderEntity(barkeeperid);
