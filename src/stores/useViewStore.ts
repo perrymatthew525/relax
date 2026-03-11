@@ -328,28 +328,6 @@ export const useViewStore = defineStore("view", () => {
     requestAnimationFrame(render);
   }
 
-  function attachEntityToMouse(entityid: string) {
-    const entity = entities.get(entityid);
-    if (!entity) return;
-
-    canvas.value!.addEventListener("mousemove", (e) => {
-      const rect = canvas.value!.getBoundingClientRect();
-      const uvX = (e.clientX - rect.left) / rect.width;
-      const uvY = 1.0 - (e.clientY - rect.top) / rect.height;
-      const cellX = Math.floor(uvX * GRID_WIDTH);
-      const cellY = Math.floor(uvY * GRID_HEIGHT);
-      if (
-        cellX >= 0 &&
-        cellX < GRID_WIDTH &&
-        cellY >= 0 &&
-        cellY < GRID_HEIGHT
-      ) {
-        entity.x = cellX;
-        entity.y = cellY;
-      }
-    });
-  }
-
   function teardown() {}
 
   function init(cvs?: HTMLCanvasElement) {
@@ -367,5 +345,5 @@ export const useViewStore = defineStore("view", () => {
     createColorTexture();
   }
 
-  return { init, setCell, clearCell, render, attachEntityToMouse, canvas };
+  return { init, setCell, clearCell, render, canvas };
 });
