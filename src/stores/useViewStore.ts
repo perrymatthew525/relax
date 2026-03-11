@@ -4,9 +4,9 @@ import fragmentShaderSource from "@/shaders/checker.frag?raw";
 import { ref } from "vue";
 import { useEntitiesStore } from "./useEntitiesStore";
 
-export const GRID_WIDTH = 32;
-export const GRID_HEIGHT = 14;
-export const CELL_MULTIPLIER = 2;
+export const GRID_WIDTH = 50;
+export const GRID_HEIGHT = 16;
+export const CELL_MULTIPLIER = 1.8;
 
 enum TextureUnit {
   Grid = 0,
