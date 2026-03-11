@@ -11,8 +11,8 @@
 
 <script setup lang="ts">
 import ContainerBox from "@/components/ContainerBox.vue";
-import { ref, onMounted } from "vue";
-import { useEntitiesStore } from "@/stores/useEntitiesStore";
+import { ref, onMounted, onUnmounted } from "vue";
+import { useEntitiesStore, type Color } from "@/stores/useEntitiesStore";
 import {
   GRID_WIDTH,
   GRID_HEIGHT,
@@ -37,24 +37,43 @@ const view = useViewStore();
 const woodPlasterWalls = useWalls("WoodPlaster");
 const characters = useCharacters();
 
+// MP | TODO: This is just a test
+function createWalls() {
+  const priColor: Color = { R: 105, G: 87, B: 62 };
+  const secColor: Color = { R: 214, G: 208, B: 199 };
+  const originx = 10;
+  const originy = 2;
+
+  // Top/Bottom walls
+  for (let i = 0; i < 7; i++) {
+    woodPlasterWalls.createWall({
+      x: originx + i,
+      y: originy + 5,
+      primaryColor: priColor,
+      secondaryColor: secColor,
+    });
+
+    woodPlasterWalls.createWall({
+      x: originx + i,
+      y: originy,
+      primaryColor: priColor,
+      secondaryColor: secColor,
+    });
+  }
+}
+
 onMounted(async () => {
   await entities.init();
   await view.init(canvasRef.value);
 
-  characters.createBarkeep();
-  const ghostid = characters.createGhost();
-  characters.attachEntityToMouse(ghostid, canvasRef.value);
+  // characters.createBarkeep();
+  // const ghostid = characters.createGhost();
+  // characters.attachEntityToMouse(ghostid, canvasRef.value);
 
-  entities.registerSource(woodPlasterWalls.entities);
-  entities.registerSource(characters.entities);
+  unregisterWalls = entities.registerSource(woodPlasterWalls.entities);
+  unregisterCharacters = entities.registerSource(characters.entities);
 
-  // MP | TODO: this createWall is only a test, let's add the ability for the user to do this
-  woodPlasterWalls.createWall({
-    x: 1,
-    y: 1,
-    primaryColor: { R: 105, G: 87, B: 62 },
-    secondaryColor: { R: 214, G: 208, B: 199 },
-  });
+  createWalls();
 
   function gameTick() {
     characters.tick();
@@ -62,9 +81,22 @@ onMounted(async () => {
   }
 
   const TICK_MS = 50;
-  setInterval(gameTick, TICK_MS);
+  tickIntervalId = setInterval(gameTick, TICK_MS);
 
   requestAnimationFrame(view.render);
+});
+
+let tickIntervalId: ReturnType<typeof setInterval> | null = null;
+let unregisterWalls: (() => void) | null = null;
+let unregisterCharacters: (() => void) | null = null;
+onUnmounted(() => {
+  if (tickIntervalId !== null) {
+    clearInterval(tickIntervalId);
+    tickIntervalId = null;
+  }
+  unregisterWalls?.();
+  unregisterCharacters?.();
+  view.teardown();
 });
 </script>
 

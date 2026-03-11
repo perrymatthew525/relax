@@ -45,6 +45,7 @@ export const useViewStore = defineStore("view", () => {
   const program = ref<WebGLProgram | undefined>(undefined);
 
   const gridDirty = ref<boolean>(false);
+  let renderFrameId: number | null = null;
 
   const gridData = ref<Uint8Array<ArrayBuffer> | undefined>(undefined);
   const gridTexture = ref<WebGLTexture | undefined>(undefined);
@@ -325,10 +326,32 @@ export const useViewStore = defineStore("view", () => {
     }
 
     gl.value.drawArrays(gl.value.TRIANGLES, 0, 6);
-    requestAnimationFrame(render);
+    renderFrameId = requestAnimationFrame(render);
   }
 
-  function teardown() {}
+  function teardown() {
+    if (renderFrameId !== null) {
+      cancelAnimationFrame(renderFrameId);
+      renderFrameId = null;
+    }
+
+    if (gl.value) {
+      if (gridTexture.value) gl.value.deleteTexture(gridTexture.value);
+      if (colorTexture.value) gl.value.deleteTexture(colorTexture.value);
+      if (program.value) gl.value.deleteProgram(program.value);
+      if (vs.value) gl.value.deleteShader(vs.value);
+      if (fs.value) gl.value.deleteShader(fs.value);
+    }
+
+    gridData.value = undefined;
+    colorData.value = undefined;
+    gridTexture.value = undefined;
+    colorTexture.value = undefined;
+    program.value = undefined;
+    vs.value = undefined;
+    fs.value = undefined;
+    gl.value = undefined;
+  }
 
   function init(cvs?: HTMLCanvasElement) {
     teardown();
@@ -345,5 +368,5 @@ export const useViewStore = defineStore("view", () => {
     createColorTexture();
   }
 
-  return { init, setCell, clearCell, render, canvas };
+  return { init, teardown, setCell, clearCell, render, canvas };
 });
