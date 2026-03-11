@@ -1,6 +1,7 @@
 precision mediump float;
 varying vec2 v_uv;
-uniform float u_gridSize;
+uniform float u_gridWidth;
+uniform float u_gridHeight;
 uniform sampler2D u_grid;
 uniform sampler2D u_spriteSheet;
 uniform sampler2D u_colors;
@@ -23,19 +24,20 @@ vec4 drawSprite(float spriteIdx, vec2 uv) {
 }
 
 void main() {
-  vec2 cell = fract(v_uv * u_gridSize);
-  vec2 cellId = floor(v_uv * u_gridSize);
+  vec2 gridSize = vec2(u_gridWidth, u_gridHeight);
+  vec2 cell = fract(v_uv * gridSize);
+  vec2 cellId = floor(v_uv * gridSize);
 
   float thickness = 0.04;
   // Draw borders on left and bottom edges of each cell
   float edge = step(cell.x, thickness) + step(cell.y, thickness);
   // Draw borders on the far right and top edges of the grid
-  edge += step(1.0 - thickness / u_gridSize, v_uv.x)
-        + step(1.0 - thickness / u_gridSize, v_uv.y);
+  edge += step(1.0 - thickness / u_gridWidth, v_uv.x)
+        + step(1.0 - thickness / u_gridHeight, v_uv.y);
   float outline = clamp(edge, 0.0, 1.0);
 
   // Look up sprite index and colors for this cell from the grid textures
-  vec2 gridUV = (cellId + 0.5) / u_gridSize;
+  vec2 gridUV = (cellId + 0.5) / gridSize;
   vec4 cellData = texture2D(u_grid, gridUV);
   float spriteIdx = floor(cellData.r * 255.0 + 0.5);
   vec3 primaryColor = cellData.gba;

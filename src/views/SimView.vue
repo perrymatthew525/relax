@@ -1,6 +1,6 @@
 <template>
   <ContainerBox>
-    <canvas ref="canvasRef" width="512" height="768"></canvas>
+    <canvas ref="canvasRef" :width="canvasWidth" :height="canvasHeight"></canvas>
   </ContainerBox>
 </template>
 
@@ -8,10 +8,12 @@
 import ContainerBox from "@/components/ContainerBox.vue";
 import { ref, onMounted } from "vue";
 import { useEntitiesStore } from "@/stores/useEntitiesStore";
-import { useViewStore } from "@/stores/useViewStore";
+import { GRID_WIDTH, GRID_HEIGHT, useViewStore } from "@/stores/useViewStore";
 import { useWalls } from "@/composables/useWalls";
 
 const canvasRef = ref<HTMLCanvasElement | undefined>(undefined);
+const canvasWidth = GRID_WIDTH * 16;
+const canvasHeight = GRID_HEIGHT * 24;
 const entities = useEntitiesStore();
 const view = useViewStore();
 const woodPlasterWalls = useWalls("WoodPlaster");

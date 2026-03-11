@@ -4,7 +4,8 @@ import fragmentShaderSource from "@/shaders/checker.frag?raw";
 import { ref } from "vue";
 import { useEntitiesStore } from "./useEntitiesStore";
 
-export const GRID_SIZE = 32;
+export const GRID_WIDTH = 32;
+export const GRID_HEIGHT = 16;
 
 enum TextureUnit {
   Grid = 0,
@@ -85,8 +86,12 @@ export const useViewStore = defineStore("view", () => {
     gl.value.enableVertexAttribArray(a_position);
     gl.value.vertexAttribPointer(a_position, 2, gl.value.FLOAT, false, 0, 0);
     gl.value.uniform1f(
-      gl.value.getUniformLocation(program.value, "u_gridSize"),
-      GRID_SIZE,
+      gl.value.getUniformLocation(program.value, "u_gridWidth"),
+      GRID_WIDTH,
+    );
+    gl.value.uniform1f(
+      gl.value.getUniformLocation(program.value, "u_gridHeight"),
+      GRID_HEIGHT,
     );
   }
 
@@ -96,7 +101,7 @@ export const useViewStore = defineStore("view", () => {
       return;
     }
 
-    gridData.value = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
+    gridData.value = new Uint8Array(GRID_WIDTH * GRID_HEIGHT * 4);
     gridTexture.value = gl.value.createTexture();
     gl.value.activeTexture(gl.value.TEXTURE0 + TextureUnit.Grid);
     gl.value.bindTexture(gl.value.TEXTURE_2D, gridTexture.value);
@@ -104,8 +109,8 @@ export const useViewStore = defineStore("view", () => {
       gl.value.TEXTURE_2D,
       0,
       gl.value.RGBA,
-      GRID_SIZE,
-      GRID_SIZE,
+      GRID_WIDTH,
+      GRID_HEIGHT,
       0,
       gl.value.RGBA,
       gl.value.UNSIGNED_BYTE,
@@ -191,7 +196,7 @@ export const useViewStore = defineStore("view", () => {
       return;
     }
 
-    colorData.value = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
+    colorData.value = new Uint8Array(GRID_WIDTH * GRID_HEIGHT * 4);
     colorTexture.value = gl.value.createTexture();
     gl.value.activeTexture(gl.value.TEXTURE0 + TextureUnit.Colors);
     gl.value.bindTexture(gl.value.TEXTURE_2D, colorTexture.value);
@@ -199,8 +204,8 @@ export const useViewStore = defineStore("view", () => {
       gl.value.TEXTURE_2D,
       0,
       gl.value.RGBA,
-      GRID_SIZE,
-      GRID_SIZE,
+      GRID_WIDTH,
+      GRID_HEIGHT,
       0,
       gl.value.RGBA,
       gl.value.UNSIGNED_BYTE,
@@ -246,7 +251,7 @@ export const useViewStore = defineStore("view", () => {
     }
 
     const spriteIndex = entities.getSpriteIndex(sprite.name) + 1;
-    const offset = (y * GRID_SIZE + x) * 4;
+    const offset = (y * GRID_WIDTH + x) * 4;
     gridData.value[offset] = spriteIndex;
     gridData.value[offset + 1] = sprite.primaryColor.R;
     gridData.value[offset + 2] = sprite.primaryColor.G;
@@ -265,7 +270,7 @@ export const useViewStore = defineStore("view", () => {
       return;
     }
 
-    const offset = (y * GRID_SIZE + x) * 4;
+    const offset = (y * GRID_WIDTH + x) * 4;
     gridData.value[offset] = 0;
     gridData.value[offset + 1] = 0;
     gridData.value[offset + 2] = 0;
@@ -295,8 +300,8 @@ export const useViewStore = defineStore("view", () => {
         gl.value.TEXTURE_2D,
         0,
         gl.value.RGBA,
-        GRID_SIZE,
-        GRID_SIZE,
+        GRID_WIDTH,
+        GRID_HEIGHT,
         0,
         gl.value.RGBA,
         gl.value.UNSIGNED_BYTE,
@@ -308,8 +313,8 @@ export const useViewStore = defineStore("view", () => {
         gl.value.TEXTURE_2D,
         0,
         gl.value.RGBA,
-        GRID_SIZE,
-        GRID_SIZE,
+        GRID_WIDTH,
+        GRID_HEIGHT,
         0,
         gl.value.RGBA,
         gl.value.UNSIGNED_BYTE,
@@ -330,9 +335,14 @@ export const useViewStore = defineStore("view", () => {
       const rect = canvas.value!.getBoundingClientRect();
       const uvX = (e.clientX - rect.left) / rect.width;
       const uvY = 1.0 - (e.clientY - rect.top) / rect.height;
-      const cellX = Math.floor(uvX * GRID_SIZE);
-      const cellY = Math.floor(uvY * GRID_SIZE);
-      if (cellX >= 0 && cellX < GRID_SIZE && cellY >= 0 && cellY < GRID_SIZE) {
+      const cellX = Math.floor(uvX * GRID_WIDTH);
+      const cellY = Math.floor(uvY * GRID_HEIGHT);
+      if (
+        cellX >= 0 &&
+        cellX < GRID_WIDTH &&
+        cellY >= 0 &&
+        cellY < GRID_HEIGHT
+      ) {
         entity.x = cellX;
         entity.y = cellY;
       }

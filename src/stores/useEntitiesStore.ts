@@ -9,7 +9,7 @@ import woodPlasterSUrl from "@/assets/WoodPlasterS.png";
 import woodPlasterSEUrl from "@/assets/WoodPlasterSE.png";
 import woodPlasterSWUrl from "@/assets/WoodPlasterSW.png";
 import woodPlasterWUrl from "@/assets/WoodPlasterW.png";
-import { GRID_SIZE, useViewStore } from "./useViewStore";
+import { GRID_WIDTH, GRID_HEIGHT, useViewStore } from "./useViewStore";
 
 export type Color = { R: number; G: number; B: number };
 
@@ -130,8 +130,8 @@ export const useEntitiesStore = defineStore("entities", () => {
   function createBarkeep(): string {
     return createEntity({
       name: "Barkeep",
-      newx: Math.floor(GRID_SIZE / 2),
-      newy: Math.floor(GRID_SIZE / 2),
+      newx: Math.floor(GRID_WIDTH / 2),
+      newy: Math.floor(GRID_HEIGHT / 2),
       primaryColor: { R: 230, G: 150, B: 20 },
       secondaryColor: { R: 235, G: 198, B: 138 },
       speed: 2,
@@ -205,8 +205,8 @@ export const useEntitiesStore = defineStore("entities", () => {
     } else {
       entity.y += Math.random() < 0.5 ? -1 : 1;
     }
-    entity.x = Math.max(0, Math.min(GRID_SIZE - 1, entity.x));
-    entity.y = Math.max(0, Math.min(GRID_SIZE - 1, entity.y));
+    entity.x = Math.max(0, Math.min(GRID_WIDTH - 1, entity.x));
+    entity.y = Math.max(0, Math.min(GRID_HEIGHT - 1, entity.y));
   }
   //#endregion
   async function init() {
