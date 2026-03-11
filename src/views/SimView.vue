@@ -48,14 +48,32 @@ function createWalls() {
   for (let i = 0; i < 7; i++) {
     woodPlasterWalls.createWall({
       x: originx + i,
-      y: originy + 5,
+      y: originy + 6,
+      primaryColor: priColor,
+      secondaryColor: secColor,
+    });
+
+    if (i === 3) continue;
+    woodPlasterWalls.createWall({
+      x: originx + i,
+      y: originy,
+      primaryColor: priColor,
+      secondaryColor: secColor,
+    });
+  }
+
+  // Left/Right walls
+  for (let i = 0; i < 7; i++) {
+    woodPlasterWalls.createWall({
+      x: originx + 7,
+      y: originy + i,
       primaryColor: priColor,
       secondaryColor: secColor,
     });
 
     woodPlasterWalls.createWall({
-      x: originx + i,
-      y: originy,
+      x: originx - 1,
+      y: originy + i,
       primaryColor: priColor,
       secondaryColor: secColor,
     });

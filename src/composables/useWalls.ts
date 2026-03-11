@@ -23,16 +23,38 @@ export function useWalls(type: WallTypes) {
     return map;
   });
 
+  const positionSet = computed(() => {
+    const set = new Set<string>();
+    for (const wall of walls.value) {
+      set.add(`${wall.x},${wall.y}`);
+    }
+    return set;
+  });
+
   function get(id: string): Wall | undefined {
     return wallMap.value.get(id);
   }
 
-  // MP | TODO: This function should figure out which wall tile to return
-  // based on this walls neighbors
+  function findSuffix(wall: Wall): string {
+    const hasNorth = positionSet.value.has(`${wall.x},${wall.y + 1}`);
+    const hasSouth = positionSet.value.has(`${wall.x},${wall.y - 1}`);
+    const hasEast = positionSet.value.has(`${wall.x + 1},${wall.y}`);
+    const hasWest = positionSet.value.has(`${wall.x - 1},${wall.y}`);
+
+    if (hasSouth && hasWest) return "NE";
+    if (hasNorth && hasSouth) return "E";
+    if (hasNorth && hasWest) return "SE";
+    if (hasEast && hasWest) return "S";
+    if (hasNorth && hasEast) return "SW";
+    if (hasEast && hasSouth) return "NW";
+
+    return "S";
+  }
+
   const entities = computed<Entity[]>(() => {
     return [...wallMap.value.values()].map((wall) => ({
       ...wall,
-      name: `${wallType.value}S`,
+      name: `${wallType.value}${findSuffix(wall)}`,
       speed: 0,
       tickCount: 0,
     }));
