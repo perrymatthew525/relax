@@ -1,15 +1,13 @@
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef, type Ref } from "vue";
 import barkeepUrl from "@/assets/Barkeep.png";
-import woodPlasterEUrl from "@/assets/WoodPlasterE.png";
-import woodPlasterNUrl from "@/assets/WoodPlasterN.png";
+import woodPlasterVUrl from "@/assets/WoodPlasterV.png";
+import woodPlasterHUrl from "@/assets/WoodPlasterH.png";
 import woodPlasterNEUrl from "@/assets/WoodPlasterNE.png";
 import woodPlasterNWUrl from "@/assets/WoodPlasterNW.png";
-import woodPlasterSUrl from "@/assets/WoodPlasterS.png";
 import woodPlasterSEUrl from "@/assets/WoodPlasterSE.png";
 import woodPlasterSWUrl from "@/assets/WoodPlasterSW.png";
-import woodPlasterWUrl from "@/assets/WoodPlasterW.png";
-import { GRID_WIDTH, GRID_HEIGHT, useViewStore } from "./useViewStore";
+import { useViewStore } from "./useViewStore";
 
 export type Color = { R: number; G: number; B: number };
 
@@ -50,14 +48,12 @@ export const useEntitiesStore = defineStore("entities", () => {
   const spriteMap: Record<string, string> = {
     Barkeep: barkeepUrl,
     // Wood Plaster Wall Tiles
-    WoodPlasterE: woodPlasterEUrl,
-    WoodPlasterN: woodPlasterNUrl,
+    WoodPlasterV: woodPlasterVUrl,
+    WoodPlasterH: woodPlasterHUrl,
     WoodPlasterNE: woodPlasterNEUrl,
     WoodPlasterNW: woodPlasterNWUrl,
-    WoodPlasterS: woodPlasterSUrl,
     WoodPlasterSE: woodPlasterSEUrl,
     WoodPlasterSW: woodPlasterSWUrl,
-    WoodPlasterW: woodPlasterWUrl,
   };
   const spriteNames = Object.keys(spriteMap);
   const entities = ref<Entity[]>([]);

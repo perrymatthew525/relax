@@ -41,14 +41,20 @@ export function useWalls(type: WallTypes) {
     const hasEast = positionSet.value.has(`${wall.x + 1},${wall.y}`);
     const hasWest = positionSet.value.has(`${wall.x - 1},${wall.y}`);
 
+    if (hasNorth && hasSouth) return "V";
+    if (hasNorth && !hasSouth && !hasEast && !hasWest) return "V";
+    if (hasSouth && !hasNorth && !hasEast && !hasWest) return "V";
+
+    if (hasEast && hasWest) return "H";
+    if (hasEast && !hasWest && !hasNorth && !hasSouth) return "H";
+    if (hasWest && !hasEast && !hasNorth && !hasSouth) return "H";
+
     if (hasSouth && hasWest) return "NE";
-    if (hasNorth && hasSouth) return "E";
     if (hasNorth && hasWest) return "SE";
-    if (hasEast && hasWest) return "S";
     if (hasNorth && hasEast) return "SW";
     if (hasEast && hasSouth) return "NW";
 
-    return "S";
+    return "H";
   }
 
   const entities = computed<Entity[]>(() => {
