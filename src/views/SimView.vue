@@ -84,9 +84,9 @@ onMounted(async () => {
   await entities.init();
   await view.init(canvasRef.value);
 
-  // characters.createBarkeep();
-  // const ghostid = characters.createGhost();
-  // characters.attachEntityToMouse(ghostid, canvasRef.value);
+  characters.createBarkeep();
+  const ghostid = characters.createGhost();
+  characters.attachEntityToMouse(ghostid, canvasRef.value);
 
   unregisterWalls = entities.registerSource(woodPlasterWalls.entities);
   unregisterCharacters = entities.registerSource(characters.entities);
