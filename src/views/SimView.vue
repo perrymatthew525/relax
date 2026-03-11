@@ -1,6 +1,11 @@
 <template>
   <ContainerBox>
-    <canvas ref="canvasRef" :width="canvasWidth" :height="canvasHeight"></canvas>
+    <canvas
+      ref="canvasRef"
+      :width="canvasWidth"
+      :height="canvasHeight"
+      :style="{ width: cssWidth, height: cssHeight }"
+    ></canvas>
   </ContainerBox>
 </template>
 
@@ -8,12 +13,24 @@
 import ContainerBox from "@/components/ContainerBox.vue";
 import { ref, onMounted } from "vue";
 import { useEntitiesStore } from "@/stores/useEntitiesStore";
-import { GRID_WIDTH, GRID_HEIGHT, useViewStore } from "@/stores/useViewStore";
+import {
+  GRID_WIDTH,
+  GRID_HEIGHT,
+  CELL_MULTIPLIER,
+  useViewStore,
+} from "@/stores/useViewStore";
 import { useWalls } from "@/composables/useWalls";
 
 const canvasRef = ref<HTMLCanvasElement | undefined>(undefined);
-const canvasWidth = GRID_WIDTH * 16;
-const canvasHeight = GRID_HEIGHT * 24;
+
+// Handle uneven device pixel ratios to get pixel-perfect results
+const dpr = window.devicePixelRatio || 1;
+const physicalScale = Math.round(CELL_MULTIPLIER * dpr);
+const canvasWidth = GRID_WIDTH * 16 * physicalScale;
+const canvasHeight = GRID_HEIGHT * 24 * physicalScale;
+const cssWidth = canvasWidth / dpr + "px";
+const cssHeight = canvasHeight / dpr + "px";
+
 const entities = useEntitiesStore();
 const view = useViewStore();
 const woodPlasterWalls = useWalls("WoodPlaster");
