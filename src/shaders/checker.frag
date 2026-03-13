@@ -6,6 +6,7 @@ uniform sampler2D u_grid;
 uniform sampler2D u_spriteSheet;
 uniform sampler2D u_colors;
 uniform float u_spriteCount;
+uniform vec3 u_bgColor;
 
 vec4 drawSprite(float spriteIdx, vec2 uv) {
   if (spriteIdx < 0.5) return vec4(0.0);
@@ -45,7 +46,7 @@ void main() {
   vec4 colorData = texture2D(u_colors, gridUV);
   vec3 secondaryColor = colorData.rgb;
 
-  vec3 color = mix(vec3(0.0), vec3(0.3), outline);
+  vec3 color = mix(u_bgColor, vec3(0.3), outline);
 
   vec4 sprite = drawSprite(spriteIdx, cell);
   if (sprite.a > 0.0) {

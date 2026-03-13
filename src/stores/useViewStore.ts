@@ -3,10 +3,12 @@ import vertexShaderSource from "@/shaders/checker.vert?raw";
 import fragmentShaderSource from "@/shaders/checker.frag?raw";
 import { ref } from "vue";
 import { useEntitiesStore, type Vec2 } from "./useEntitiesStore";
+import * as colors from "@/composables/useColors";
 
 export const GRID_WIDTH = 50;
 export const GRID_HEIGHT = 16;
 export const CELL_MULTIPLIER = 1.5;
+const BACKGROUND_COLOR = colors.bl;
 
 enum TextureUnit {
   Grid = 0,
@@ -189,6 +191,12 @@ export const useViewStore = defineStore("view", () => {
     gl.value.uniform1f(
       gl.value.getUniformLocation(program.value, "u_spriteCount"),
       entities.spriteCount,
+    );
+    gl.value.uniform3f(
+      gl.value.getUniformLocation(program.value, "u_bgColor"),
+      BACKGROUND_COLOR.R / 255,
+      BACKGROUND_COLOR.G / 255,
+      BACKGROUND_COLOR.B / 255,
     );
   }
 

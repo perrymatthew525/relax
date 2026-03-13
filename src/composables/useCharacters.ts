@@ -2,6 +2,7 @@ import type { Color, Entity, Vec2 } from "@/stores/useEntitiesStore";
 import { useEntitiesStore } from "@/stores/useEntitiesStore";
 import { GRID_HEIGHT, GRID_WIDTH } from "@/stores/useViewStore";
 import { computed, ref } from "vue";
+import * as colors from "./useColors";
 
 export function useCharacters() {
   const characters = ref<Entity[]>([]);
@@ -152,8 +153,8 @@ export function useCharacters() {
     return createEntity({
       name: "Barkeep",
       pos: { x: 13, y: 5 },
-      primaryColor: { R: 230, G: 150, B: 20 },
-      secondaryColor: { R: 235, G: 198, B: 138 },
+      primaryColor: colors.B,
+      secondaryColor: colors.w,
       speed: 2,
     });
   }
@@ -161,8 +162,8 @@ export function useCharacters() {
   function createGhost(): string {
     return createEntity({
       name: "Barkeep",
-      primaryColor: { R: 102, G: 150, B: 217 },
-      secondaryColor: { R: 198, G: 218, B: 247 },
+      primaryColor: colors.B,
+      secondaryColor: colors.b,
       speed: 0,
     });
   }

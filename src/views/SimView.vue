@@ -11,7 +11,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from "vue";
-import { useEntitiesStore, type Color } from "@/stores/useEntitiesStore";
+import { useEntitiesStore } from "@/stores/useEntitiesStore";
 import {
   GRID_WIDTH,
   GRID_HEIGHT,
@@ -20,6 +20,7 @@ import {
 } from "@/stores/useViewStore";
 import { useWalls } from "@/composables/useWalls";
 import { useCharacters } from "@/composables/useCharacters";
+import * as colors from "@/composables/useColors";
 
 const canvasRef = ref<HTMLCanvasElement | undefined>(undefined);
 
@@ -38,8 +39,8 @@ const characters = useCharacters();
 
 // MP | TODO: This is just a test
 function createWalls() {
-  const priColor: Color = { R: 105, G: 87, B: 62 };
-  const secColor: Color = { R: 214, G: 208, B: 199 };
+  const priColor = colors.br;
+  const secColor = colors.w;
   const originx = 10;
   const originy = 2;
 
