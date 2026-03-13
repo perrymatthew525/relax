@@ -1,4 +1,5 @@
 import type { Color, Entity, Vec2 } from "@/stores/useEntitiesStore";
+import { useEntitiesStore } from "@/stores/useEntitiesStore";
 import { GRID_HEIGHT, GRID_WIDTH } from "@/stores/useViewStore";
 import { computed, ref } from "vue";
 
@@ -64,6 +65,7 @@ export function useCharacters() {
 
   function wanderEntity(entityid: string) {
     const entity = get(entityid);
+    const entitiesStore = useEntitiesStore();
 
     if (!entity) {
       console.warn("useEntitiesStore | drawEntity | No entity found.");
@@ -76,13 +78,39 @@ export function useCharacters() {
       return;
     }
 
-    if (Math.random() < 0.5) {
-      entity.pos.x += Math.random() < 0.5 ? -1 : 1;
-    } else {
-      entity.pos.y += Math.random() < 0.5 ? -1 : 1;
+    const offsets: Vec2[] = [
+      { x: -1, y: -1 },
+      { x: 0, y: -1 },
+      { x: 1, y: -1 },
+      { x: -1, y: 0 },
+      { x: 1, y: 0 },
+      { x: -1, y: 1 },
+      { x: 0, y: 1 },
+      { x: 1, y: 1 },
+    ];
+
+    // Shuffle offsets for random direction selection
+    for (let i = offsets.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [offsets[i], offsets[j]] = [offsets[j]!, offsets[i]!];
     }
-    entity.pos.x = Math.max(0, Math.min(GRID_WIDTH - 1, entity.pos.x));
-    entity.pos.y = Math.max(0, Math.min(GRID_HEIGHT - 1, entity.pos.y));
+
+    for (const offset of offsets) {
+      const intended: Vec2 = {
+        x: entity.pos.x + offset.x,
+        y: entity.pos.y + offset.y,
+      };
+
+      // Skip out-of-bounds positions
+      if (intended.x < 0 || intended.x >= GRID_WIDTH) continue;
+      if (intended.y < 0 || intended.y >= GRID_HEIGHT) continue;
+
+      if (!entitiesStore.checkCollision(entity, intended)) {
+        entity.pos.x = intended.x;
+        entity.pos.y = intended.y;
+        return;
+      }
+    }
   }
 
   function wanderEntities() {

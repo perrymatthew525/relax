@@ -78,5 +78,5 @@ export function useWalls(type: WallTypes) {
     walls.value.push(wall);
   }
 
-  return { get, entities, createWall };
+  return { get, createWall, entities };
 }
