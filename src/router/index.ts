@@ -23,6 +23,11 @@ const router = createRouter({
       name: "test",
       component: () => import("../views/TestView.vue"),
     },
+    {
+      path: "/palette",
+      name: "palette",
+      component: () => import("../views/PaletteView.vue"),
+    },
   ],
 });
 

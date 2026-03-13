@@ -14,7 +14,7 @@ const navRoutes = [
   { path: "/", name: "Home" },
   { path: "/dither", name: "Dithering" },
   { path: "/sim", name: "Sim" },
-  { path: "/test", name: "Test Route" },
+  { path: "/palette", name: "Palette" },
 ];
 </script>
 

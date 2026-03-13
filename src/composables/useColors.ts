@@ -1,0 +1,20 @@
+import type { Color } from "@/stores/useEntitiesStore";
+
+export const r: Color = { R: 155, G: 6, B: 32 };
+export const R: Color = { R: 90, G: 10, B: 10 };
+export const o: Color = { R: 227, G: 90, B: 0 };
+export const br: Color = { R: 114, G: 72, B: 38 };
+export const cr: Color = { R: 244, G: 225, B: 170 };
+export const y: Color = { R: 255, G: 233, B: 0 };
+export const g: Color = { R: 39, G: 188, B: 87 };
+export const G: Color = { R: 0, G: 68, B: 40 };
+export const b: Color = { R: 17, G: 212, B: 255 };
+export const B: Color = { R: 0, G: 106, B: 236 };
+export const I: Color = { R: 10, G: 26, B: 109 };
+export const v: Color = { R: 118, G: 107, B: 213 };
+export const V: Color = { R: 59, G: 10, B: 138 };
+export const p: Color = { R: 233, G: 178, B: 242 };
+export const P: Color = { R: 142, G: 5, B: 116 };
+export const gr: Color = { R: 140, G: 167, B: 202 };
+export const bl: Color = { R: 36, G: 40, B: 54 };
+export const w: Color = { R: 220, G: 222, B: 231 };
