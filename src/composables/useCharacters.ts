@@ -39,6 +39,7 @@ export function useCharacters() {
       pos: opts.pos ?? { x: 0, y: 0 },
       id: crypto.randomUUID(),
       tickCount: 0,
+      collisionLayer: 0,
     };
     return push(entity);
   }
@@ -122,7 +123,7 @@ export function useCharacters() {
   function createBarkeep(): string {
     return createEntity({
       name: "Barkeep",
-      pos: { x: Math.floor(GRID_WIDTH / 2), y: Math.floor(GRID_HEIGHT / 2) },
+      pos: { x: 13, y: 5 },
       primaryColor: { R: 230, G: 150, B: 20 },
       secondaryColor: { R: 235, G: 198, B: 138 },
       speed: 2,

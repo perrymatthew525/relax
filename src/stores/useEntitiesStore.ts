@@ -12,6 +12,10 @@ import { useViewStore } from "./useViewStore";
 export type Color = { R: number; G: number; B: number };
 export type Vec2 = { x: number; y: number };
 
+export function vecToKey(v: Vec2): string {
+  return `${v.x},${v.y}`;
+}
+
 export type Entity = {
   id: string;
   oldPos?: Vec2;
@@ -21,6 +25,7 @@ export type Entity = {
   secondaryColor: Color;
   speed: number;
   tickCount: number;
+  collisionLayer: number;
 };
 
 function _buildSpriteSheet(images: HTMLImageElement[]): HTMLCanvasElement {
@@ -78,9 +83,15 @@ export const useEntitiesStore = defineStore("entities", () => {
   });
 
   const occupiedSpaces = computed(() => {
-    const map = new Map<string, string>();
+    const map = new Map<string, Entity[]>();
     for (const entity of allEntities.value) {
-      map.set(`${entity.pos.x},${entity.pos.y}`, entity.id);
+      const key = vecToKey(entity.pos);
+      const existing = map.get(key);
+      if (existing) {
+        existing.push(entity);
+      } else {
+        map.set(key, [entity]);
+      }
     }
     return map;
   });
@@ -104,7 +115,13 @@ export const useEntitiesStore = defineStore("entities", () => {
   }
 
   function checkSpace(pos: Vec2): boolean {
-    return occupiedSpaces.value.has(`${pos.x},${pos.y}`);
+    return occupiedSpaces.value.has(vecToKey(pos));
+  }
+
+  function checkCollision(entity: Entity, intendedPos: Vec2): boolean {
+    const entities = occupiedSpaces.value.get(vecToKey(intendedPos));
+    if (!entities) return false;
+    return entities.some((e) => e.collisionLayer === entity.collisionLayer);
   }
   //#endregion
 
@@ -142,10 +159,11 @@ export const useEntitiesStore = defineStore("entities", () => {
     get,
     getSpriteIndex,
     checkSpace,
-    occupiedSpaces,
+    checkCollision,
     registerSource,
     drawEntity,
     drawEntities,
+    occupiedSpaces,
     allEntities,
     spriteSheet,
     spriteCount,

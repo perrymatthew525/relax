@@ -62,6 +62,7 @@ export function useWalls(type: WallTypes) {
       name: `${wallType.value}${findSuffix(wall)}`,
       speed: 0,
       tickCount: 0,
+      collisionLayer: 0,
     }));
   });
 

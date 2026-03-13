@@ -51,7 +51,7 @@ function createWalls() {
       secondaryColor: secColor,
     });
 
-    if (i === 3) continue;
+    // if (i === 3) continue;
     woodPlasterWalls.createWall({
       pos: { x: originx + i, y: originy },
       primaryColor: priColor,
@@ -80,8 +80,8 @@ onMounted(async () => {
   await view.init(canvasRef.value);
 
   characters.createBarkeep();
-  const ghostid = characters.createGhost();
-  characters.attachEntityToMouse(ghostid, canvasRef.value);
+  // const ghostid = characters.createGhost();
+  // characters.attachEntityToMouse(ghostid, canvasRef.value);
 
   unregisterWalls = entities.registerSource(woodPlasterWalls.entities);
   unregisterCharacters = entities.registerSource(characters.entities);
