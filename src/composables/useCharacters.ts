@@ -1,4 +1,4 @@
-import type { Color, Entity } from "@/stores/useEntitiesStore";
+import type { Color, Entity, Vec2 } from "@/stores/useEntitiesStore";
 import { GRID_HEIGHT, GRID_WIDTH } from "@/stores/useViewStore";
 import { computed, ref } from "vue";
 
@@ -27,10 +27,8 @@ export function useCharacters() {
   }
 
   function createEntity(opts: {
-    oldx?: number;
-    oldy?: number;
-    x?: number;
-    y?: number;
+    oldPos?: Vec2;
+    pos?: Vec2;
     name: string;
     primaryColor: Color;
     secondaryColor: Color;
@@ -38,8 +36,7 @@ export function useCharacters() {
   }): string {
     const entity: Entity = {
       ...opts,
-      x: opts.x ?? 0,
-      y: opts.y ?? 0,
+      pos: opts.pos ?? { x: 0, y: 0 },
       id: crypto.randomUUID(),
       tickCount: 0,
     };
@@ -79,12 +76,12 @@ export function useCharacters() {
     }
 
     if (Math.random() < 0.5) {
-      entity.x += Math.random() < 0.5 ? -1 : 1;
+      entity.pos.x += Math.random() < 0.5 ? -1 : 1;
     } else {
-      entity.y += Math.random() < 0.5 ? -1 : 1;
+      entity.pos.y += Math.random() < 0.5 ? -1 : 1;
     }
-    entity.x = Math.max(0, Math.min(GRID_WIDTH - 1, entity.x));
-    entity.y = Math.max(0, Math.min(GRID_HEIGHT - 1, entity.y));
+    entity.pos.x = Math.max(0, Math.min(GRID_WIDTH - 1, entity.pos.x));
+    entity.pos.y = Math.max(0, Math.min(GRID_HEIGHT - 1, entity.pos.y));
   }
 
   function wanderEntities() {
@@ -115,8 +112,8 @@ export function useCharacters() {
         cellY >= 0 &&
         cellY < GRID_HEIGHT
       ) {
-        entity.x = cellX;
-        entity.y = cellY;
+        entity.pos.x = cellX;
+        entity.pos.y = cellY;
       }
     });
   }
@@ -125,8 +122,7 @@ export function useCharacters() {
   function createBarkeep(): string {
     return createEntity({
       name: "Barkeep",
-      x: Math.floor(GRID_WIDTH / 2),
-      y: Math.floor(GRID_HEIGHT / 2),
+      pos: { x: Math.floor(GRID_WIDTH / 2), y: Math.floor(GRID_HEIGHT / 2) },
       primaryColor: { R: 230, G: 150, B: 20 },
       secondaryColor: { R: 235, G: 198, B: 138 },
       speed: 2,

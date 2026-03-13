@@ -10,13 +10,12 @@ import woodPlasterSWUrl from "@/assets/WoodPlasterSW.png";
 import { useViewStore } from "./useViewStore";
 
 export type Color = { R: number; G: number; B: number };
+export type Vec2 = { x: number; y: number };
 
 export type Entity = {
   id: string;
-  oldx?: number;
-  oldy?: number;
-  x: number;
-  y: number;
+  oldPos?: Vec2;
+  pos: Vec2;
   name: string;
   primaryColor: Color;
   secondaryColor: Color;
@@ -78,6 +77,14 @@ export const useEntitiesStore = defineStore("entities", () => {
     return map;
   });
 
+  const occupiedSpaces = computed(() => {
+    const map = new Map<string, string>();
+    for (const entity of allEntities.value) {
+      map.set(`${entity.pos.x},${entity.pos.y}`, entity.id);
+    }
+    return map;
+  });
+
   function registerSource(source: Ref<Entity[]>): () => void {
     externalSources.value = [...externalSources.value, source];
     return () => {
@@ -95,6 +102,10 @@ export const useEntitiesStore = defineStore("entities", () => {
   function getSpriteIndex(name: string) {
     return spriteNames.indexOf(name);
   }
+
+  function checkSpace(pos: Vec2): boolean {
+    return occupiedSpaces.value.has(`${pos.x},${pos.y}`);
+  }
   //#endregion
 
   //#region Actions
@@ -106,11 +117,9 @@ export const useEntitiesStore = defineStore("entities", () => {
       return;
     }
 
-    if (entity.oldx !== undefined && entity.oldy !== undefined)
-      view.clearCell(entity.oldx, entity.oldy);
-    entity.oldx = entity.x;
-    entity.oldy = entity.y;
-    view.setCell(entity.x, entity.y, entity.id);
+    if (entity.oldPos) view.clearCell(entity.oldPos);
+    entity.oldPos = { ...entity.pos };
+    view.setCell(entity.pos, entity.id);
   }
 
   function drawEntities() {
@@ -132,6 +141,8 @@ export const useEntitiesStore = defineStore("entities", () => {
     init,
     get,
     getSpriteIndex,
+    checkSpace,
+    occupiedSpaces,
     registerSource,
     drawEntity,
     drawEntities,

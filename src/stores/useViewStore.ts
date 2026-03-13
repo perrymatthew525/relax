@@ -2,11 +2,11 @@ import { defineStore } from "pinia";
 import vertexShaderSource from "@/shaders/checker.vert?raw";
 import fragmentShaderSource from "@/shaders/checker.frag?raw";
 import { ref } from "vue";
-import { useEntitiesStore } from "./useEntitiesStore";
+import { useEntitiesStore, type Vec2 } from "./useEntitiesStore";
 
 export const GRID_WIDTH = 50;
 export const GRID_HEIGHT = 16;
-export const CELL_MULTIPLIER = 1.8;
+export const CELL_MULTIPLIER = 1.5;
 
 enum TextureUnit {
   Grid = 0,
@@ -239,7 +239,7 @@ export const useViewStore = defineStore("view", () => {
     );
   }
 
-  function setCell(x: number, y: number, spriteid: string) {
+  function setCell(pos: Vec2, spriteid: string) {
     const sprite = entities.get(spriteid);
     if (!gridData.value || !colorData.value) {
       console.error(
@@ -253,7 +253,7 @@ export const useViewStore = defineStore("view", () => {
     }
 
     const spriteIndex = entities.getSpriteIndex(sprite.name) + 1;
-    const offset = (y * GRID_WIDTH + x) * 4;
+    const offset = (pos.y * GRID_WIDTH + pos.x) * 4;
     gridData.value[offset] = spriteIndex;
     gridData.value[offset + 1] = sprite.primaryColor.R;
     gridData.value[offset + 2] = sprite.primaryColor.G;
@@ -264,7 +264,7 @@ export const useViewStore = defineStore("view", () => {
     gridDirty.value = true;
   }
 
-  function clearCell(x: number, y: number) {
+  function clearCell(pos: Vec2) {
     if (!gridData.value || !colorData.value) {
       console.error(
         "useViewStore | clearCell | gridData or colorData is undefined.",
@@ -272,7 +272,7 @@ export const useViewStore = defineStore("view", () => {
       return;
     }
 
-    const offset = (y * GRID_WIDTH + x) * 4;
+    const offset = (pos.y * GRID_WIDTH + pos.x) * 4;
     gridData.value[offset] = 0;
     gridData.value[offset + 1] = 0;
     gridData.value[offset + 2] = 0;

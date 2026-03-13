@@ -1,12 +1,11 @@
-import type { Color, Entity } from "@/stores/useEntitiesStore";
+import type { Color, Entity, Vec2 } from "@/stores/useEntitiesStore";
 import { computed, ref } from "vue";
 
 type WallTypes = "WoodPlaster";
 
 type Wall = {
   id: string;
-  x: number;
-  y: number;
+  pos: Vec2;
   primaryColor: Color;
   secondaryColor: Color;
 };
@@ -26,7 +25,7 @@ export function useWalls(type: WallTypes) {
   const positionSet = computed(() => {
     const set = new Set<string>();
     for (const wall of walls.value) {
-      set.add(`${wall.x},${wall.y}`);
+      set.add(`${wall.pos.x},${wall.pos.y}`);
     }
     return set;
   });
@@ -36,10 +35,10 @@ export function useWalls(type: WallTypes) {
   }
 
   function findSuffix(wall: Wall): string {
-    const hasNorth = positionSet.value.has(`${wall.x},${wall.y + 1}`);
-    const hasSouth = positionSet.value.has(`${wall.x},${wall.y - 1}`);
-    const hasEast = positionSet.value.has(`${wall.x + 1},${wall.y}`);
-    const hasWest = positionSet.value.has(`${wall.x - 1},${wall.y}`);
+    const hasNorth = positionSet.value.has(`${wall.pos.x},${wall.pos.y + 1}`);
+    const hasSouth = positionSet.value.has(`${wall.pos.x},${wall.pos.y - 1}`);
+    const hasEast = positionSet.value.has(`${wall.pos.x + 1},${wall.pos.y}`);
+    const hasWest = positionSet.value.has(`${wall.pos.x - 1},${wall.pos.y}`);
 
     if (hasNorth && hasSouth) return "V";
     if (hasNorth && !hasSouth && !hasEast && !hasWest) return "V";
@@ -67,8 +66,7 @@ export function useWalls(type: WallTypes) {
   });
 
   function createWall(opts: {
-    x: number;
-    y: number;
+    pos: Vec2;
     primaryColor: Color;
     secondaryColor: Color;
   }) {

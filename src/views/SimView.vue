@@ -1,16 +1,15 @@
 <template>
-  <ContainerBox>
+  <div class="canvas-wrapper">
     <canvas
       ref="canvasRef"
       :width="canvasWidth"
       :height="canvasHeight"
       :style="{ width: cssWidth, height: cssHeight }"
     ></canvas>
-  </ContainerBox>
+  </div>
 </template>
 
 <script setup lang="ts">
-import ContainerBox from "@/components/ContainerBox.vue";
 import { ref, onMounted, onUnmounted } from "vue";
 import { useEntitiesStore, type Color } from "@/stores/useEntitiesStore";
 import {
@@ -47,16 +46,14 @@ function createWalls() {
   // Top/Bottom walls
   for (let i = 0; i < 7; i++) {
     woodPlasterWalls.createWall({
-      x: originx + i,
-      y: originy + 6,
+      pos: { x: originx + i, y: originy + 6 },
       primaryColor: priColor,
       secondaryColor: secColor,
     });
 
     if (i === 3) continue;
     woodPlasterWalls.createWall({
-      x: originx + i,
-      y: originy,
+      pos: { x: originx + i, y: originy },
       primaryColor: priColor,
       secondaryColor: secColor,
     });
@@ -65,15 +62,13 @@ function createWalls() {
   // Left/Right walls
   for (let i = 0; i < 7; i++) {
     woodPlasterWalls.createWall({
-      x: originx + 7,
-      y: originy + i,
+      pos: { x: originx + 7, y: originy + i },
       primaryColor: priColor,
       secondaryColor: secColor,
     });
 
     woodPlasterWalls.createWall({
-      x: originx - 1,
-      y: originy + i,
+      pos: { x: originx - 1, y: originy + i },
       primaryColor: priColor,
       secondaryColor: secColor,
     });
@@ -119,6 +114,15 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.canvas-wrapper {
+  width: 100vw;
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+}
+
 canvas {
   image-rendering: pixelated;
 }
