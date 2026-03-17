@@ -1,10 +1,22 @@
-import type { Color, Entity, Vec2 } from "@/stores/useEntitiesStore";
+import type {
+  Color,
+  Entity,
+  EntityList,
+  Vec2,
+} from "@/stores/useEntitiesStore";
 import { useEntitiesStore } from "@/stores/useEntitiesStore";
 import { GRID_HEIGHT, GRID_WIDTH } from "@/stores/useViewStore";
-import { computed, ref } from "vue";
+import { computed, ref, type Ref } from "vue";
 import * as colors from "./useColors";
+import {
+  usePopupStore,
+  type Command,
+  type CommandList,
+} from "@/stores/usePopupStore";
 
-export function useCharacters() {
+export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
+  const popup = usePopupStore();
+
   const characters = ref<Entity[]>([]);
 
   const characterMap = computed(() => {
@@ -31,7 +43,7 @@ export function useCharacters() {
   function createEntity(opts: {
     oldPos?: Vec2;
     pos?: Vec2;
-    name: string;
+    name: EntityList;
     primaryColor: Color;
     secondaryColor: Color;
     speed: number;
@@ -159,14 +171,41 @@ export function useCharacters() {
     });
   }
 
-  function createGhost(): string {
+  function createGhost(name: EntityList, pos?: Vec2): string {
     return createEntity({
-      name: "Barkeep",
-      primaryColor: colors.B,
-      secondaryColor: colors.b,
+      name: name,
+      pos: pos,
+      primaryColor: colors.gr,
+      secondaryColor: colors.w,
       speed: 0,
     });
   }
+  //#endregion
+
+  //#region Commands
+  const charactersCommands: Command[] = [
+    {
+      title: "Barkeep",
+      callback: () => {
+        const ghostid = createGhost("Barkeep");
+        attachEntityToMouse(ghostid, canvasRef.value);
+        popup.hide();
+      },
+      disabled: false,
+    },
+  ];
+  const charactersCommandList: CommandList = {
+    title: "Place characters",
+    commands: charactersCommands,
+  };
+
+  const placeCharactersCommand: Command = {
+    title: "Characters",
+    callback: () => {
+      popup.pushCommandList(charactersCommandList);
+    },
+    disabled: false,
+  };
   //#endregion
 
   return {
@@ -175,6 +214,7 @@ export function useCharacters() {
     attachEntityToMouse,
     createBarkeep,
     createGhost,
+    placeCharactersCommand,
     entities,
   };
 }

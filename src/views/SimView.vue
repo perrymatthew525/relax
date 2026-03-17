@@ -21,6 +21,11 @@ import {
 import { useWalls } from "@/composables/useWalls";
 import { useCharacters } from "@/composables/useCharacters";
 import * as colors from "@/composables/useColors";
+import {
+  usePopupStore,
+  type Command,
+  type CommandList,
+} from "@/stores/usePopupStore";
 
 const canvasRef = ref<HTMLCanvasElement | undefined>(undefined);
 
@@ -34,8 +39,9 @@ const cssHeight = canvasHeight / dpr + "px";
 
 const entities = useEntitiesStore();
 const view = useViewStore();
+const popup = usePopupStore();
 const woodPlasterWalls = useWalls("WoodPlaster");
-const characters = useCharacters();
+const characters = useCharacters(canvasRef);
 
 // MP | TODO: This is just a test
 function createWalls() {
@@ -76,9 +82,64 @@ function createWalls() {
   }
 }
 
+// MP | TODO: Clean this up, put it in a SimStore
+//#region Commands
+const nestedCommands: Command[] = [
+  {
+    title: "Command 1",
+    callback: () => {
+      console.log("Command 1");
+    },
+    disabled: false,
+  },
+  {
+    title: "Command 2",
+    callback: () => {
+      console.log("Command 2");
+    },
+    disabled: false,
+  },
+  {
+    title: "Command 3",
+    callback: () => {
+      console.log("Command 3");
+    },
+    disabled: false,
+  },
+];
+const nestedCommandList: CommandList = {
+  title: "Nested commands",
+  commands: nestedCommands,
+};
+
+const commands: Command[] = [
+  characters.placeCharactersCommand,
+  {
+    title: "Command B",
+    callback: () => {
+      console.log("Command B");
+    },
+    disabled: false,
+  },
+  {
+    title: "Command C",
+    callback: () => {
+      console.log("Command C");
+    },
+    disabled: false,
+  },
+];
+const commandList: CommandList = {
+  title: "Test commands",
+  commands: commands,
+};
+//#endregion
+
 onMounted(async () => {
   await entities.init();
   await view.init(canvasRef.value);
+
+  popup.pushCommandList(commandList);
 
   characters.createBarkeep();
   // const ghostid = characters.createGhost();

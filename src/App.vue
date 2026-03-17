@@ -4,11 +4,17 @@
       <TopTaskbar :routes="navRoutes" />
       <router-view class="py-4" />
     </div>
+    <PopupMenu />
   </div>
 </template>
 
 <script setup lang="ts">
 import TopTaskbar from "@/components/TopTaskbar.vue";
+import PopupMenu from "@/components/PopupMenu.vue";
+import { usePopupStore } from "@/stores/usePopupStore";
+
+const popup = usePopupStore();
+popup.init();
 
 const navRoutes = [
   { path: "/", name: "Home" },

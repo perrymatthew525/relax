@@ -16,11 +16,13 @@ export function vecToKey(v: Vec2): string {
   return `${v.x},${v.y}`;
 }
 
+export type EntityList = "Barkeep";
+
 export type Entity = {
   id: string;
   oldPos?: Vec2;
   pos: Vec2;
-  name: string;
+  name: EntityList;
   primaryColor: Color;
   secondaryColor: Color;
   speed: number;
