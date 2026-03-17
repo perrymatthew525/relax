@@ -205,17 +205,6 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
     canvas!.addEventListener("click", onClick);
   }
 
-  //#region Specific entities
-  function createBarkeep(): string {
-    return createEntity({
-      name: "Barkeep",
-      pos: { x: 13, y: 5 },
-      primaryColor: colors.B,
-      secondaryColor: colors.w,
-      speed: 2,
-    });
-  }
-
   function createGhost(name: EntityList, pos?: Vec2): string {
     return createEntity({
       name: name,
@@ -225,7 +214,6 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
       speed: 0,
     });
   }
-  //#endregion
 
   //#region Commands
   const charactersCommands: Command[] = [
@@ -257,7 +245,6 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
     tick,
     get,
     attachEntityToMouse,
-    createBarkeep,
     createGhost,
     placeCharactersCommand,
     entities,

@@ -84,34 +84,6 @@ function createWalls() {
 
 // MP | TODO: Clean this up, put it in a SimStore
 //#region Commands
-const nestedCommands: Command[] = [
-  {
-    title: "Command 1",
-    callback: () => {
-      console.log("Command 1");
-    },
-    disabled: false,
-  },
-  {
-    title: "Command 2",
-    callback: () => {
-      console.log("Command 2");
-    },
-    disabled: false,
-  },
-  {
-    title: "Command 3",
-    callback: () => {
-      console.log("Command 3");
-    },
-    disabled: false,
-  },
-];
-const nestedCommandList: CommandList = {
-  title: "Nested commands",
-  commands: nestedCommands,
-};
-
 const commands: Command[] = [
   characters.placeCharactersCommand,
   {
@@ -140,10 +112,6 @@ onMounted(async () => {
   await view.init(canvasRef.value);
 
   popup.pushCommandList(commandList);
-
-  characters.createBarkeep();
-  // const ghostid = characters.createGhost();
-  // characters.attachEntityToMouse(ghostid, canvasRef.value);
 
   unregisterWalls = entities.registerSource(woodPlasterWalls.entities);
   unregisterCharacters = entities.registerSource(characters.entities);
