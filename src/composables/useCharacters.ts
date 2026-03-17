@@ -40,18 +40,43 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
     return characterMap.value.get(id);
   }
 
-  function createEntity(opts: {
-    oldPos?: Vec2;
-    pos?: Vec2;
-    name: EntityList;
+  function remove(id: string) {
+    characters.value = characters.value.filter((c) => c.id !== id);
+  }
+
+  function getDefaultValues(name: EntityList): {
     primaryColor: Color;
     secondaryColor: Color;
     speed: number;
+  } {
+    switch (name) {
+      case "Barkeep":
+        return {
+          primaryColor: colors.B,
+          secondaryColor: colors.w,
+          speed: 2,
+        };
+    }
+  }
+
+  function createEntity(opts: {
+    name: EntityList;
+    oldPos?: Vec2;
+    pos?: Vec2;
+    primaryColor?: Color;
+    secondaryColor?: Color;
+    speed?: number;
   }): string {
+    const { oldPos, pos, name, primaryColor, secondaryColor, speed } = opts;
+    const defaults = getDefaultValues(opts.name);
     const entity: Entity = {
-      ...opts,
-      pos: opts.pos ?? { x: 0, y: 0 },
+      oldPos: oldPos,
+      name: name,
+      pos: pos ?? { x: 0, y: 0 },
       id: crypto.randomUUID(),
+      primaryColor: primaryColor ?? defaults.primaryColor,
+      secondaryColor: secondaryColor ?? defaults.secondaryColor,
+      speed: speed ?? defaults.speed,
       tickCount: 0,
       collisionLayer: 0,
     };
@@ -142,7 +167,9 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
     const entity = get(entityid);
     if (!entity) return;
 
-    canvas!.addEventListener("mousemove", (e) => {
+    function onMouseMove(e: MouseEvent) {
+      if (!entity) return;
+
       const rect = canvas!.getBoundingClientRect();
       const uvX = (e.clientX - rect.left) / rect.width;
       const uvY = 1.0 - (e.clientY - rect.top) / rect.height;
@@ -157,7 +184,25 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
         entity.pos.x = cellX;
         entity.pos.y = cellY;
       }
-    });
+    }
+
+    function onClick() {
+      const pos = { ...entity!.pos };
+      const name = entity!.name;
+
+      remove(entityid);
+
+      createEntity({
+        name,
+        pos,
+      });
+
+      canvas!.removeEventListener("mousemove", onMouseMove);
+      canvas!.removeEventListener("click", onClick);
+    }
+
+    canvas!.addEventListener("mousemove", onMouseMove);
+    canvas!.addEventListener("click", onClick);
   }
 
   //#region Specific entities
