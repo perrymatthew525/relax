@@ -22,7 +22,7 @@ export const usePopupStore = defineStore("popup", () => {
   });
 
   function show() {
-    selectedIndex.value = undefined;
+    selectedIndex.value = 0;
     showMenu.value = true;
   }
 

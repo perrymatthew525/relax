@@ -56,6 +56,18 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
           secondaryColor: colors.w,
           speed: 2,
         };
+      case "Drunkard":
+        return {
+          primaryColor: colors.b,
+          secondaryColor: colors.w,
+          speed: 2,
+        };
+      case "Cat":
+        return {
+          primaryColor: colors.o,
+          secondaryColor: colors.y,
+          speed: 2,
+        };
     }
   }
 
@@ -221,6 +233,24 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
       title: "Barkeep",
       callback: () => {
         const ghostid = createGhost("Barkeep");
+        attachEntityToMouse(ghostid, canvasRef.value);
+        popup.hide();
+      },
+      disabled: false,
+    },
+    {
+      title: "Drunkard",
+      callback: () => {
+        const ghostid = createGhost("Drunkard");
+        attachEntityToMouse(ghostid, canvasRef.value);
+        popup.hide();
+      },
+      disabled: false,
+    },
+    {
+      title: "Cat",
+      callback: () => {
+        const ghostid = createGhost("Cat");
         attachEntityToMouse(ghostid, canvasRef.value);
         popup.hide();
       },

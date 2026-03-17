@@ -1,6 +1,8 @@
 import { defineStore } from "pinia";
 import { computed, ref, shallowRef, type Ref } from "vue";
 import barkeepUrl from "@/assets/Barkeep.png";
+import drunkardUrl from "@/assets/Drunkard.png";
+import catUrl from "@/assets/Cat.png";
 import woodPlasterVUrl from "@/assets/WoodPlasterV.png";
 import woodPlasterHUrl from "@/assets/WoodPlasterH.png";
 import woodPlasterNEUrl from "@/assets/WoodPlasterNE.png";
@@ -16,7 +18,7 @@ export function vecToKey(v: Vec2): string {
   return `${v.x},${v.y}`;
 }
 
-export type EntityList = "Barkeep";
+export type EntityList = "Barkeep" | "Drunkard" | "Cat";
 
 export type Entity = {
   id: string;
@@ -53,6 +55,8 @@ async function _loadImage(src: string): Promise<HTMLImageElement> {
 export const useEntitiesStore = defineStore("entities", () => {
   const spriteMap: Record<string, string> = {
     Barkeep: barkeepUrl,
+    Drunkard: drunkardUrl,
+    Cat: catUrl,
     // Wood Plaster Wall Tiles
     WoodPlasterV: woodPlasterVUrl,
     WoodPlasterH: woodPlasterHUrl,
