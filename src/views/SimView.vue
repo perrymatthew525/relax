@@ -43,6 +43,23 @@ const popup = usePopupStore();
 const woodPlasterWalls = useWalls("WoodPlaster");
 const characters = useCharacters(canvasRef);
 
+// MP | TODO: This is only used for testing the pathfinding algo
+function randomWalls(numWalls: number) {
+  const priColor = colors.B;
+  const secColor = colors.gr;
+
+  for (let i = 0; i < numWalls; i++) {
+    const xpos = Math.floor(Math.random() * GRID_WIDTH);
+    const ypos = Math.floor(Math.random() * GRID_HEIGHT);
+
+    woodPlasterWalls.createWall({
+      pos: { x: xpos, y: ypos },
+      primaryColor: priColor,
+      secondaryColor: secColor,
+    });
+  }
+}
+
 // MP | TODO: This is just a test
 function createWalls() {
   const priColor = colors.br;
@@ -87,6 +104,21 @@ function createWalls() {
 const commands: Command[] = [
   characters.placeCharactersCommand,
   {
+    title: "Test pathfinding",
+    callback: () => {
+      woodPlasterWalls.$reset();
+      characters.$reset();
+      entities.$reset();
+      view.clearAll();
+
+      randomWalls(50);
+      characters.spawnEntity("Hearth", colors.g, colors.g);
+      characters.spawnEntity("Hearth", colors.r, colors.r);
+      popup.hide();
+    },
+    disabled: false,
+  },
+  {
     title: "Command B",
     callback: () => {
       console.log("Command B");
@@ -116,7 +148,7 @@ onMounted(async () => {
   unregisterWalls = entities.registerSource(woodPlasterWalls.entities);
   unregisterCharacters = entities.registerSource(characters.entities);
 
-  createWalls();
+  // createWalls();
 
   function gameTick() {
     characters.tick();

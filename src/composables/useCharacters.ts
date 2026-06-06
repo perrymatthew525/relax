@@ -16,6 +16,7 @@ import {
 
 export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
   const popup = usePopupStore();
+  const entitiesStore = useEntitiesStore();
 
   const characters = ref<Entity[]>([]);
 
@@ -68,6 +69,12 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
           secondaryColor: colors.y,
           speed: 2,
         };
+      case "Hearth":
+        return {
+          primaryColor: colors.P,
+          secondaryColor: colors.B,
+          speed: 0,
+        };
     }
   }
 
@@ -115,7 +122,6 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
 
   function wanderEntity(entityid: string) {
     const entity = get(entityid);
-    const entitiesStore = useEntitiesStore();
 
     if (!entity) {
       console.warn("useEntitiesStore | drawEntity | No entity found.");
@@ -217,6 +223,31 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
     canvas!.addEventListener("click", onClick);
   }
 
+  function $reset() {
+    characters.value = [];
+  }
+
+  function spawnEntity(
+    name: EntityList,
+    primaryColor?: Color,
+    secondaryColor?: Color,
+  ): string | undefined {
+    const maxAttempts = 100;
+
+    for (let i = 0; i < maxAttempts; i++) {
+      const pos: Vec2 = {
+        x: Math.floor(Math.random() * GRID_WIDTH),
+        y: Math.floor(Math.random() * GRID_HEIGHT),
+      };
+      if (!entitiesStore.checkSpace(pos)) {
+        return createEntity({ name, pos, primaryColor, secondaryColor });
+      }
+    }
+
+    console.warn("useCharacters | spawnEntity | No free space found.");
+    return undefined;
+  }
+
   function createGhost(name: EntityList, pos?: Vec2): string {
     return createEntity({
       name: name,
@@ -274,8 +305,10 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
   return {
     tick,
     get,
+    $reset,
     attachEntityToMouse,
     createGhost,
+    spawnEntity,
     placeCharactersCommand,
     entities,
   };

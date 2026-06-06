@@ -291,6 +291,18 @@ export const useViewStore = defineStore("view", () => {
     gridDirty.value = true;
   }
 
+  function clearAll() {
+    if (!gridData.value || !colorData.value) {
+      console.error(
+        "useViewStore | clearAll | gridData or colorData is undefined.",
+      );
+      return;
+    }
+    gridData.value.fill(0);
+    colorData.value.fill(0);
+    gridDirty.value = true;
+  }
+
   function render() {
     if (
       !gl.value ||
@@ -376,5 +388,5 @@ export const useViewStore = defineStore("view", () => {
     createColorTexture();
   }
 
-  return { init, teardown, setCell, clearCell, render, canvas };
+  return { init, teardown, setCell, clearCell, clearAll, render, canvas };
 });

@@ -3,6 +3,7 @@ import { computed, ref, shallowRef, type Ref } from "vue";
 import barkeepUrl from "@/assets/Barkeep.png";
 import drunkardUrl from "@/assets/Drunkard.png";
 import catUrl from "@/assets/Cat.png";
+import hearthUrl from "@/assets/Hearth.png";
 import woodPlasterVUrl from "@/assets/WoodPlasterV.png";
 import woodPlasterHUrl from "@/assets/WoodPlasterH.png";
 import woodPlasterNEUrl from "@/assets/WoodPlasterNE.png";
@@ -18,7 +19,7 @@ export function vecToKey(v: Vec2): string {
   return `${v.x},${v.y}`;
 }
 
-export type EntityList = "Barkeep" | "Drunkard" | "Cat";
+export type EntityList = "Barkeep" | "Drunkard" | "Cat" | "Hearth";
 
 export type Entity = {
   id: string;
@@ -57,6 +58,7 @@ export const useEntitiesStore = defineStore("entities", () => {
     Barkeep: barkeepUrl,
     Drunkard: drunkardUrl,
     Cat: catUrl,
+    Hearth: hearthUrl,
     // Wood Plaster Wall Tiles
     WoodPlasterV: woodPlasterVUrl,
     WoodPlasterH: woodPlasterHUrl,
@@ -152,7 +154,12 @@ export const useEntitiesStore = defineStore("entities", () => {
   }
   //#endregion
 
+  function $reset() {
+    entities.value = [];
+  }
+
   async function init() {
+    $reset();
     const spriteImages = await Promise.all(
       spriteNames.map((k) => _loadImage(spriteMap[k]!)),
     );
@@ -162,6 +169,7 @@ export const useEntitiesStore = defineStore("entities", () => {
 
   return {
     init,
+    $reset,
     get,
     getSpriteIndex,
     checkSpace,

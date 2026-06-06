@@ -78,5 +78,9 @@ export function useWalls(type: WallTypes) {
     walls.value.push(wall);
   }
 
-  return { get, createWall, entities };
+  function $reset() {
+    walls.value = [];
+  }
+
+  return { get, createWall, $reset, entities };
 }

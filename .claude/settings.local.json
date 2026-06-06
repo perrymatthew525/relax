@@ -3,7 +3,9 @@
     "allow": [
       "Bash(gh issue view:*)",
       "Bash(head:*)",
-      "Bash(npx vue-tsc:*)"
+      "Bash(npx vue-tsc:*)",
+      "Bash(git *)",
+      "Bash(where gh *)"
     ]
   }
 }
