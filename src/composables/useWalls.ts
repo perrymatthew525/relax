@@ -1,4 +1,9 @@
-import type { Color, Entity, Vec2 } from "@/stores/useEntityStore";
+import type {
+  Color,
+  Entity,
+  Vec2,
+  WallSuffix,
+} from "@/stores/useEntityStore";
 import { computed, ref } from "vue";
 
 type WallTypes = "WoodPlaster";
@@ -11,7 +16,7 @@ type Wall = {
 };
 
 export function useWalls(type: WallTypes) {
-  const wallType = ref<WallTypes | undefined>(type);
+  const wallType = ref<WallTypes>(type);
   const walls = ref<Wall[]>([]);
 
   const wallMap = computed(() => {
@@ -34,7 +39,7 @@ export function useWalls(type: WallTypes) {
     return wallMap.value.get(id);
   }
 
-  function findSuffix(wall: Wall): string {
+  function findSuffix(wall: Wall): WallSuffix {
     const hasNorth = positionSet.value.has(`${wall.pos.x},${wall.pos.y + 1}`);
     const hasSouth = positionSet.value.has(`${wall.pos.x},${wall.pos.y - 1}`);
     const hasEast = positionSet.value.has(`${wall.pos.x + 1},${wall.pos.y}`);

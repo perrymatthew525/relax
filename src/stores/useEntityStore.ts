@@ -22,7 +22,13 @@ export function vecToKey(v: Vec2): string {
   return `${v.x},${v.y}`;
 }
 
-export type EntityList = "Barkeep" | "Drunkard" | "Cat" | "Hearth";
+export type WallSuffix = "V" | "H" | "NE" | "NW" | "SE" | "SW";
+export type EntityList =
+  | "Barkeep"
+  | "Drunkard"
+  | "Cat"
+  | "Hearth"
+  | `WoodPlaster${WallSuffix}`;
 
 export type Entity = {
   id: string;
@@ -198,6 +204,12 @@ export const useEntityStore = defineStore("entity", () => {
         return {
           primaryColor: colors.P,
           secondaryColor: colors.B,
+          speed: 0,
+        };
+      default:
+        return {
+          primaryColor: colors.w,
+          secondaryColor: colors.w,
           speed: 0,
         };
     }
