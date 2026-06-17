@@ -1,4 +1,4 @@
-import type { Color } from "@/stores/useEntitiesStore";
+import type { Color } from "@/stores/useEntityStore";
 
 // Palette 1
 // /** Red */

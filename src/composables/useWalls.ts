@@ -1,4 +1,4 @@
-import type { Color, Entity, Vec2 } from "@/stores/useEntitiesStore";
+import type { Color, Entity, Vec2 } from "@/stores/useEntityStore";
 import { computed, ref } from "vue";
 
 type WallTypes = "WoodPlaster";

@@ -3,8 +3,8 @@ import type {
   Entity,
   EntityList,
   Vec2,
-} from "@/stores/useEntitiesStore";
-import { useEntitiesStore } from "@/stores/useEntitiesStore";
+} from "@/stores/useEntityStore";
+import { useEntityStore } from "@/stores/useEntityStore";
 import { GRID_HEIGHT, GRID_WIDTH } from "@/stores/useViewStore";
 import { computed, ref, type Ref } from "vue";
 import * as colors from "./useColors";
@@ -16,7 +16,7 @@ import {
 
 export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
   const popup = usePopupStore();
-  const entitiesStore = useEntitiesStore();
+  const entityStore = useEntityStore();
 
   const characters = ref<Entity[]>([]);
 
@@ -108,7 +108,7 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
     if (entity?.speed === 0) return false;
 
     if (!entity) {
-      console.warn("useEntitiesStore | drawEntity | No entity found.");
+      console.warn("useEntityStore | drawEntity | No entity found.");
       return false;
     }
 
@@ -124,7 +124,7 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
     const entity = get(entityid);
 
     if (!entity) {
-      console.warn("useEntitiesStore | drawEntity | No entity found.");
+      console.warn("useEntityStore | drawEntity | No entity found.");
       return;
     }
 
@@ -161,7 +161,7 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
       if (intended.x < 0 || intended.x >= GRID_WIDTH) continue;
       if (intended.y < 0 || intended.y >= GRID_HEIGHT) continue;
 
-      if (!entitiesStore.checkCollision(entity, intended)) {
+      if (!entityStore.checkCollision(entity, intended)) {
         entity.pos.x = intended.x;
         entity.pos.y = intended.y;
         return;
@@ -239,7 +239,7 @@ export function useCharacters(canvasRef: Ref<HTMLCanvasElement | undefined>) {
         x: Math.floor(Math.random() * GRID_WIDTH),
         y: Math.floor(Math.random() * GRID_HEIGHT),
       };
-      if (!entitiesStore.checkSpace(pos)) {
+      if (!entityStore.checkSpace(pos)) {
         return createEntity({ name, pos, primaryColor, secondaryColor });
       }
     }

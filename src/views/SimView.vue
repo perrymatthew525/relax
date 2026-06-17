@@ -11,7 +11,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from "vue";
-import { useEntitiesStore } from "@/stores/useEntitiesStore";
+import { useEntityStore } from "@/stores/useEntityStore";
 import {
   GRID_WIDTH,
   GRID_HEIGHT,
@@ -37,7 +37,7 @@ const canvasHeight = GRID_HEIGHT * 24 * physicalScale;
 const cssWidth = canvasWidth / dpr + "px";
 const cssHeight = canvasHeight / dpr + "px";
 
-const entities = useEntitiesStore();
+const entityStore = useEntityStore();
 const view = useViewStore();
 const popup = usePopupStore();
 const woodPlasterWalls = useWalls("WoodPlaster");
@@ -108,7 +108,7 @@ const commands: Command[] = [
     callback: () => {
       woodPlasterWalls.$reset();
       characters.$reset();
-      entities.$reset();
+      entityStore.$reset();
       view.clearAll();
 
       randomWalls(50);
@@ -140,19 +140,19 @@ const commandList: CommandList = {
 //#endregion
 
 onMounted(async () => {
-  await entities.init();
+  await entityStore.init();
   await view.init(canvasRef.value);
 
   popup.pushCommandList(commandList);
 
-  unregisterWalls = entities.registerSource(woodPlasterWalls.entities);
-  unregisterCharacters = entities.registerSource(characters.entities);
+  unregisterWalls = entityStore.registerSource(woodPlasterWalls.entities);
+  unregisterCharacters = entityStore.registerSource(characters.entities);
 
   // createWalls();
 
   function gameTick() {
     characters.tick();
-    entities.drawEntities();
+    entityStore.drawEntities();
   }
 
   const TICK_MS = 50;

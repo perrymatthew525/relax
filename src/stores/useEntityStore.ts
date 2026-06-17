@@ -53,7 +53,7 @@ async function _loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-export const useEntitiesStore = defineStore("entities", () => {
+export const useEntityStore = defineStore("entity", () => {
   const spriteMap: Record<string, string> = {
     Barkeep: barkeepUrl,
     Drunkard: drunkardUrl,
@@ -138,7 +138,7 @@ export const useEntitiesStore = defineStore("entities", () => {
     const entity = get(entityid);
 
     if (!entity) {
-      console.warn("useEntitiesStore | drawEntity | No entity found.");
+      console.warn("useEntityStore | drawEntity | No entity found.");
       return;
     }
 

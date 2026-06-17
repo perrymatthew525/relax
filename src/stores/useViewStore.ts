@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import vertexShaderSource from "@/shaders/checker.vert?raw";
 import fragmentShaderSource from "@/shaders/checker.frag?raw";
 import { ref } from "vue";
-import { useEntitiesStore, type Vec2 } from "./useEntitiesStore";
+import { useEntityStore, type Vec2 } from "./useEntityStore";
 import * as colors from "@/composables/useColors";
 
 export const GRID_WIDTH = 50;
@@ -54,7 +54,7 @@ export const useViewStore = defineStore("view", () => {
   const colorData = ref<Uint8Array<ArrayBuffer> | undefined>(undefined);
   const colorTexture = ref<WebGLTexture | undefined>(undefined);
 
-  const entities = useEntitiesStore();
+  const entityStore = useEntityStore();
 
   function initializeWebGL() {
     gl.value = canvas.value!.getContext("webgl", { antialias: false })!;
@@ -155,14 +155,14 @@ export const useViewStore = defineStore("view", () => {
     const spritesTexture = gl.value.createTexture();
     gl.value.activeTexture(gl.value.TEXTURE0 + TextureUnit.SpriteSheet);
     gl.value.bindTexture(gl.value.TEXTURE_2D, spritesTexture);
-    if (entities.spriteSheet)
+    if (entityStore.spriteSheet)
       gl.value.texImage2D(
         gl.value.TEXTURE_2D,
         0,
         gl.value.RGBA,
         gl.value.RGBA,
         gl.value.UNSIGNED_BYTE,
-        entities.spriteSheet,
+        entityStore.spriteSheet,
       );
     gl.value.texParameteri(
       gl.value.TEXTURE_2D,
@@ -190,7 +190,7 @@ export const useViewStore = defineStore("view", () => {
     );
     gl.value.uniform1f(
       gl.value.getUniformLocation(program.value, "u_spriteCount"),
-      entities.spriteCount,
+      entityStore.spriteCount,
     );
     gl.value.uniform3f(
       gl.value.getUniformLocation(program.value, "u_bgColor"),
@@ -248,7 +248,7 @@ export const useViewStore = defineStore("view", () => {
   }
 
   function setCell(pos: Vec2, spriteid: string) {
-    const sprite = entities.get(spriteid);
+    const sprite = entityStore.get(spriteid);
     if (!gridData.value || !colorData.value) {
       console.error(
         "useViewStore | setCell | gridData or colorData is undefined.",
@@ -260,7 +260,7 @@ export const useViewStore = defineStore("view", () => {
       return;
     }
 
-    const spriteIndex = entities.getSpriteIndex(sprite.name) + 1;
+    const spriteIndex = entityStore.getSpriteIndex(sprite.name) + 1;
     const offset = (pos.y * GRID_WIDTH + pos.x) * 4;
     gridData.value[offset] = spriteIndex;
     gridData.value[offset + 1] = sprite.primaryColor.R;
