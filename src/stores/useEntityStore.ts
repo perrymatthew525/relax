@@ -11,6 +11,9 @@ import woodPlasterNWUrl from "@/assets/WoodPlasterNW.png";
 import woodPlasterSEUrl from "@/assets/WoodPlasterSE.png";
 import woodPlasterSWUrl from "@/assets/WoodPlasterSW.png";
 import { useViewStore } from "./useViewStore";
+import { usePopupStore, type Command, type CommandList } from "./usePopupStore";
+import * as colors from "@/composables/useColors";
+import { GRID_HEIGHT, GRID_WIDTH } from "@/stores/useViewStore";
 
 export type Color = { R: number; G: number; B: number };
 export type Vec2 = { x: number; y: number };
@@ -32,6 +35,8 @@ export type Entity = {
   tickCount: number;
   collisionLayer: number;
 };
+
+const popup = usePopupStore();
 
 function _buildSpriteSheet(images: HTMLImageElement[]): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
@@ -73,6 +78,8 @@ export const useEntityStore = defineStore("entity", () => {
 
   const spriteSheet = ref<HTMLCanvasElement | undefined>(undefined);
   const spriteCount = ref(0);
+
+  const canvasRef = ref<HTMLCanvasElement | undefined>(undefined);
 
   const allEntities = computed(() => {
     const all: Entity[] = [...entities.value];
@@ -118,6 +125,15 @@ export const useEntityStore = defineStore("entity", () => {
     return entityMap.value.get(id);
   }
 
+  function push(entity: Entity): string {
+    entities.value.push(entity);
+    return entity.id;
+  }
+
+  function pop(id: string) {
+    entities.value = entities.value.filter((c) => c.id !== id);
+  }
+
   function getSpriteIndex(name: string) {
     return spriteNames.indexOf(name);
   }
@@ -152,23 +168,201 @@ export const useEntityStore = defineStore("entity", () => {
       drawEntity(id);
     }
   }
+
+  // MP | TODO: Place in a utility file
+  function getDefaultValues(name: EntityList): {
+    primaryColor: Color;
+    secondaryColor: Color;
+    speed: number;
+  } {
+    switch (name) {
+      case "Barkeep":
+        return {
+          primaryColor: colors.B,
+          secondaryColor: colors.w,
+          speed: 2,
+        };
+      case "Drunkard":
+        return {
+          primaryColor: colors.b,
+          secondaryColor: colors.w,
+          speed: 2,
+        };
+      case "Cat":
+        return {
+          primaryColor: colors.o,
+          secondaryColor: colors.y,
+          speed: 2,
+        };
+      case "Hearth":
+        return {
+          primaryColor: colors.P,
+          secondaryColor: colors.B,
+          speed: 0,
+        };
+    }
+  }
+
+  // MP | TODO: Place in a utility file, when you do that, pull the canvas code out of useEntityStore
+  function attachEntityToMouse(entityid: string, canvas?: HTMLCanvasElement) {
+    const entity = get(entityid);
+    if (!entity) return;
+
+    function onMouseMove(e: MouseEvent) {
+      if (!entity) return;
+
+      const rect = canvas!.getBoundingClientRect();
+      const uvX = (e.clientX - rect.left) / rect.width;
+      const uvY = 1.0 - (e.clientY - rect.top) / rect.height;
+      const cellX = Math.floor(uvX * GRID_WIDTH);
+      const cellY = Math.floor(uvY * GRID_HEIGHT);
+      if (
+        cellX >= 0 &&
+        cellX < GRID_WIDTH &&
+        cellY >= 0 &&
+        cellY < GRID_HEIGHT
+      ) {
+        entity.pos.x = cellX;
+        entity.pos.y = cellY;
+      }
+    }
+
+    function onClick() {
+      const pos = { ...entity!.pos };
+      const name = entity!.name;
+
+      pop(entityid);
+
+      createEntity({
+        name,
+        pos,
+      });
+
+      canvas!.removeEventListener("mousemove", onMouseMove);
+      canvas!.removeEventListener("click", onClick);
+    }
+
+    canvas!.addEventListener("mousemove", onMouseMove);
+    canvas!.addEventListener("click", onClick);
+  }
+
+  function createEntity(opts: {
+    name: EntityList;
+    oldPos?: Vec2;
+    pos?: Vec2;
+    primaryColor?: Color;
+    secondaryColor?: Color;
+    speed?: number;
+  }): string {
+    const { oldPos, pos, name, primaryColor, secondaryColor, speed } = opts;
+    const defaults = getDefaultValues(opts.name);
+    const entity: Entity = {
+      oldPos: oldPos,
+      name: name,
+      pos: pos ?? { x: 0, y: 0 },
+      id: crypto.randomUUID(),
+      primaryColor: primaryColor ?? defaults.primaryColor,
+      secondaryColor: secondaryColor ?? defaults.secondaryColor,
+      speed: speed ?? defaults.speed,
+      tickCount: 0,
+      collisionLayer: 0,
+    };
+    return push(entity);
+  }
+
+  function createGhost(name: EntityList, pos?: Vec2): string {
+    return createEntity({
+      name: name,
+      pos: pos,
+      primaryColor: colors.gr,
+      secondaryColor: colors.w,
+      speed: 0,
+    });
+  }
+  //#endregion
+
+  //#region Game loop
+  function motivateAll() {
+    // MP | TODO
+  }
+
+  function moveAll() {
+    // MP | TODO
+  }
+
+  function actionAll() {
+    // MP | TODO
+  }
+
+  function tick() {
+    motivateAll();
+    moveAll();
+    actionAll();
+    drawEntities();
+  }
+  //#endregion
+
+  //#region Commands
+  const charactersCommands: Command[] = [
+    {
+      title: "Barkeep",
+      callback: () => {
+        const ghostid = createGhost("Barkeep");
+        attachEntityToMouse(ghostid, canvasRef.value);
+        popup.hide();
+      },
+      disabled: false,
+    },
+    {
+      title: "Drunkard",
+      callback: () => {
+        const ghostid = createGhost("Drunkard");
+        attachEntityToMouse(ghostid, canvasRef.value);
+        popup.hide();
+      },
+      disabled: false,
+    },
+    {
+      title: "Cat",
+      callback: () => {
+        const ghostid = createGhost("Cat");
+        attachEntityToMouse(ghostid, canvasRef.value);
+        popup.hide();
+      },
+      disabled: false,
+    },
+  ];
+  const charactersCommandList: CommandList = {
+    title: "Place characters",
+    commands: charactersCommands,
+  };
+
+  const placeCharactersCommand: Command = {
+    title: "Characters",
+    callback: () => {
+      popup.pushCommandList(charactersCommandList);
+    },
+    disabled: false,
+  };
   //#endregion
 
   function $reset() {
     entities.value = [];
   }
 
-  async function init() {
+  async function init(canvas?: HTMLCanvasElement) {
     $reset();
     const spriteImages = await Promise.all(
       spriteNames.map((k) => _loadImage(spriteMap[k]!)),
     );
     spriteCount.value = spriteImages.length;
     spriteSheet.value = _buildSpriteSheet(spriteImages);
+    canvasRef.value = canvas;
   }
 
   return {
     init,
+    tick,
     $reset,
     get,
     getSpriteIndex,
@@ -181,5 +375,6 @@ export const useEntityStore = defineStore("entity", () => {
     allEntities,
     spriteSheet,
     spriteCount,
+    placeCharactersCommand,
   };
 });
