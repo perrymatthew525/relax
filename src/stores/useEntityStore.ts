@@ -14,6 +14,7 @@ import { useViewStore } from "./useViewStore";
 import { usePopupStore, type Command, type CommandList } from "./usePopupStore";
 import * as colors from "@/composables/useColors";
 import { GRID_HEIGHT, GRID_WIDTH } from "@/stores/useViewStore";
+import { getDefaultEntityValues } from "@/utility";
 
 export type Color = { R: number; G: number; B: number };
 export type Vec2 = { x: number; y: number };
@@ -23,23 +24,41 @@ export function vecToKey(v: Vec2): string {
 }
 
 export type WallSuffix = "V" | "H" | "NE" | "NW" | "SE" | "SW";
-export type EntityList =
+
+export type EntityTypes =
   | "Barkeep"
+  | "Man"
   | "Drunkard"
   | "Cat"
   | "Hearth"
+  | "Bread"
   | `WoodPlaster${WallSuffix}`;
+
+export type ConditionTypes = "Sustenance";
+
+export type Condition = {
+  name: ConditionTypes;
+  /** Value between 0 and 100 denoting the level of the condition */
+  value: number;
+  /** Starting value for the counter, this counter will reach 0 in (countStart / (1000 / TICK_MS)) seconds */
+  countStart: number;
+  /** Counter that decrements once per tick */
+  count: number;
+};
 
 export type Entity = {
   id: string;
+  name: EntityTypes;
+  /** The sprite used to render this entity. Defaults to `name` but can differ. */
+  sprite: EntityTypes;
   oldPos?: Vec2;
   pos: Vec2;
-  name: EntityList;
   primaryColor: Color;
   secondaryColor: Color;
   speed: number;
   tickCount: number;
   collisionLayer: number;
+  conditions: Condition[];
 };
 
 const popup = usePopupStore();
@@ -175,46 +194,6 @@ export const useEntityStore = defineStore("entity", () => {
     }
   }
 
-  // MP | TODO: Place in a utility file
-  function getDefaultValues(name: EntityList): {
-    primaryColor: Color;
-    secondaryColor: Color;
-    speed: number;
-  } {
-    switch (name) {
-      case "Barkeep":
-        return {
-          primaryColor: colors.B,
-          secondaryColor: colors.w,
-          speed: 2,
-        };
-      case "Drunkard":
-        return {
-          primaryColor: colors.b,
-          secondaryColor: colors.w,
-          speed: 2,
-        };
-      case "Cat":
-        return {
-          primaryColor: colors.o,
-          secondaryColor: colors.y,
-          speed: 2,
-        };
-      case "Hearth":
-        return {
-          primaryColor: colors.P,
-          secondaryColor: colors.B,
-          speed: 0,
-        };
-      default:
-        return {
-          primaryColor: colors.w,
-          secondaryColor: colors.w,
-          speed: 0,
-        };
-    }
-  }
-
   // MP | TODO: Place in a utility file, when you do that, pull the canvas code out of useEntityStore
   function attachEntityToMouse(entityid: string, canvas?: HTMLCanvasElement) {
     const entity = get(entityid);
@@ -242,11 +221,13 @@ export const useEntityStore = defineStore("entity", () => {
     function onClick() {
       const pos = { ...entity!.pos };
       const name = entity!.name;
+      const sprite = entity!.sprite;
 
       pop(entityid);
 
       createEntity({
         name,
+        sprite,
         pos,
       });
 
@@ -259,18 +240,21 @@ export const useEntityStore = defineStore("entity", () => {
   }
 
   function createEntity(opts: {
-    name: EntityList;
+    name: EntityTypes;
+    sprite?: EntityTypes;
     oldPos?: Vec2;
     pos?: Vec2;
     primaryColor?: Color;
     secondaryColor?: Color;
     speed?: number;
   }): string {
-    const { oldPos, pos, name, primaryColor, secondaryColor, speed } = opts;
-    const defaults = getDefaultValues(opts.name);
+    const { oldPos, pos, name, sprite, primaryColor, secondaryColor, speed } =
+      opts;
+    const defaults = getDefaultEntityValues(opts.name);
     const entity: Entity = {
       oldPos: oldPos,
       name: name,
+      sprite: sprite ?? defaults.sprite ?? name,
       pos: pos ?? { x: 0, y: 0 },
       id: crypto.randomUUID(),
       primaryColor: primaryColor ?? defaults.primaryColor,
@@ -278,11 +262,12 @@ export const useEntityStore = defineStore("entity", () => {
       speed: speed ?? defaults.speed,
       tickCount: 0,
       collisionLayer: 0,
+      conditions: defaults.conditions,
     };
     return push(entity);
   }
 
-  function createGhost(name: EntityList, pos?: Vec2): string {
+  function createGhost(name: EntityTypes, pos?: Vec2): string {
     return createEntity({
       name: name,
       pos: pos,
@@ -294,8 +279,20 @@ export const useEntityStore = defineStore("entity", () => {
   //#endregion
 
   //#region Game loop
+  function conditionAll() {
+    for (const entity of entities.value) {
+      for (const condition of entity.conditions) {
+        condition.count -= 1;
+        if (condition.count <= 0) {
+          condition.value = Math.max(0, condition.value - 1);
+          condition.count = condition.countStart;
+        }
+      }
+    }
+  }
+
   function motivateAll() {
-    // MP | TODO
+    // MP | TODO?""
   }
 
   function moveAll() {
@@ -307,6 +304,7 @@ export const useEntityStore = defineStore("entity", () => {
   }
 
   function tick() {
+    conditionAll();
     motivateAll();
     moveAll();
     actionAll();
@@ -378,13 +376,8 @@ export const useEntityStore = defineStore("entity", () => {
     $reset,
     get,
     getSpriteIndex,
-    checkSpace,
-    checkCollision,
     registerSource,
-    drawEntity,
-    drawEntities,
-    occupiedSpaces,
-    allEntities,
+    createEntity,
     spriteSheet,
     spriteCount,
     placeCharactersCommand,

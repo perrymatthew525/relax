@@ -72,10 +72,16 @@ onMounted(async () => {
 
   unregisterWalls = entityStore.registerSource(woodPlasterWalls.entities);
 
+  // MP | debug area start
+  entityStore.createEntity({ name: "Man", pos: { x: 5, y: 5 } });
+  entityStore.createEntity({ name: "Bread", pos: { x: 20, y: 10 } });
+  // MP | debug area end
+
   function gameTick() {
     entityStore.tick();
   }
 
+  // 20 ticks/second
   const TICK_MS = 50;
   tickIntervalId = setInterval(gameTick, TICK_MS);
 

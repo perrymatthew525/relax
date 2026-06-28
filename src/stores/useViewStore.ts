@@ -260,7 +260,7 @@ export const useViewStore = defineStore("view", () => {
       return;
     }
 
-    const spriteIndex = entityStore.getSpriteIndex(sprite.name) + 1;
+    const spriteIndex = entityStore.getSpriteIndex(sprite.sprite) + 1;
     const offset = (pos.y * GRID_WIDTH + pos.x) * 4;
     gridData.value[offset] = spriteIndex;
     gridData.value[offset + 1] = sprite.primaryColor.R;

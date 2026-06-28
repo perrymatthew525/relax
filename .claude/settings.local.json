@@ -5,7 +5,8 @@
       "Bash(head:*)",
       "Bash(npx vue-tsc:*)",
       "Bash(git *)",
-      "Bash(where gh *)"
+      "Bash(where gh *)",
+      "PowerShell(npx vue-tsc --noEmit 2>&1 | Select-Object -First 30)"
     ]
   }
 }
