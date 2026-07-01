@@ -69,7 +69,10 @@ export type Entity = {
   pos: Vec2;
   primaryColor: Color;
   secondaryColor: Color;
+  /** The number of ticks before this entity can move */
   speed: number;
+  /** The current tick counter for this entity's speed */
+  speedTick: number;
   tickCount: number;
   collisionLayer: number;
   /** An array of locations for this entity to move to */
@@ -281,6 +284,7 @@ export const useEntityStore = defineStore("entity", () => {
       primaryColor: primaryColor ?? defaults.primaryColor,
       secondaryColor: secondaryColor ?? defaults.secondaryColor,
       speed: speed ?? defaults.speed,
+      speedTick: speed ?? defaults.speed,
       tickCount: 0,
       collisionLayer: 0,
       path: [],
@@ -316,11 +320,6 @@ export const useEntityStore = defineStore("entity", () => {
    * the same, so we use Manhattan distance as an (admissible) heuristic and a
    * uniform edge weight of 1. Tiles occupied by another entity on the same
    * `collisionLayer` are treated as impassable.
-   *
-   * If `endPos` is itself a collision (something we can't stand on), the goal
-   * is to stop on a tile *adjacent* to it; otherwise the goal is `endPos`
-   * itself. The returned array is the sequence of tiles to move through,
-   * excluding `startPos`. Empty if already at the goal or no path exists.
    */
   function calculatePath(
     startPos: Vec2,
@@ -380,7 +379,6 @@ export const useEntityStore = defineStore("entity", () => {
           pos = cameFrom.get(key)!;
           key = vecToKey(pos);
         }
-        path.reverse();
         return path;
       }
 
@@ -432,6 +430,9 @@ export const useEntityStore = defineStore("entity", () => {
         if (condition.count <= 0) {
           condition.value = Math.max(0, condition.value - 1);
           condition.count = condition.countStart;
+          console.log(
+            `MP | ${entity.name}'s condition ${condition.name} is decremented by 1 to ${condition.value}`,
+          );
         }
       }
     }
@@ -455,6 +456,9 @@ export const useEntityStore = defineStore("entity", () => {
       // Execute the top motivation
       const topMotivation = entity.motivations[entity.motivations.length - 1];
       if (topMotivation && !topMotivation?.inProgress) {
+        console.log(
+          `MP | handling ${entity.name}'s motivation: ${topMotivation.name}`,
+        );
         switch (topMotivation.name) {
           case "get-food":
             const nearestFood = findFood(entity);
@@ -464,6 +468,7 @@ export const useEntityStore = defineStore("entity", () => {
               nearestFood?.pos,
               entity.collisionLayer,
             );
+            console.log(`MP | adding path to ${entity.name}`, path);
             entity.path = path;
           default:
             break;
@@ -475,7 +480,15 @@ export const useEntityStore = defineStore("entity", () => {
   }
 
   function moveAll() {
-    // MP | TODO
+    for (const entity of entities.value) {
+      entity.speedTick -= 1;
+      if (entity.speedTick <= 0 && entity.path.length > 0) {
+        const newPosition = entity.path.pop();
+        console.log(`MP | moving ${entity.name} to ${newPosition}`);
+        if (newPosition) entity.pos = newPosition;
+        entity.speedTick = entity.speed;
+      }
+    }
   }
 
   function actionAll() {
