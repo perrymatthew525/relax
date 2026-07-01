@@ -36,7 +36,9 @@ export type EntityTypes =
 
 export type ConditionTypes = "Sustenance";
 
-export type MotivationTypes = "Hunger";
+export type MotivationTypes = "get-food";
+
+export type FeatureTypes = "food";
 
 export type Condition = {
   name: ConditionTypes;
@@ -50,6 +52,12 @@ export type Condition = {
 
 export type Motivation = {
   name: MotivationTypes;
+  /** Indicates whether this motivation is currently being processed */
+  inProgress: boolean;
+};
+
+export type Feature = {
+  name: FeatureTypes;
 };
 
 export type Entity = {
@@ -64,10 +72,14 @@ export type Entity = {
   speed: number;
   tickCount: number;
   collisionLayer: number;
+  /** An array of locations for this entity to move to */
+  path: Vec2[];
   /** Features internal to this entity */
   conditions: Condition[];
   /** Features that encourage this entity to do something */
   motivations: Motivation[];
+  /** Features that describe this entity */
+  features: Feature[];
 };
 
 const popup = usePopupStore();
@@ -271,8 +283,10 @@ export const useEntityStore = defineStore("entity", () => {
       speed: speed ?? defaults.speed,
       tickCount: 0,
       collisionLayer: 0,
+      path: [],
       conditions: defaults.conditions,
       motivations: [],
+      features: defaults.features,
     };
     return push(entity);
   }
@@ -285,6 +299,128 @@ export const useEntityStore = defineStore("entity", () => {
       secondaryColor: colors.w,
       speed: 0,
     });
+  }
+  //#endregion
+
+  //#region Helpers
+  function findFood(entity: Entity) {
+    for (const candidateEntity of entities.value) {
+      if (candidateEntity.id === entity.id) continue;
+      if (candidateEntity.features.some((feature) => feature.name === "food"))
+        return candidateEntity;
+    }
+  }
+
+  /**
+   * A* search over the tile grid. Every tile is a node and every step costs
+   * the same, so we use Manhattan distance as an (admissible) heuristic and a
+   * uniform edge weight of 1. Tiles occupied by another entity on the same
+   * `collisionLayer` are treated as impassable.
+   *
+   * If `endPos` is itself a collision (something we can't stand on), the goal
+   * is to stop on a tile *adjacent* to it; otherwise the goal is `endPos`
+   * itself. The returned array is the sequence of tiles to move through,
+   * excluding `startPos`. Empty if already at the goal or no path exists.
+   */
+  function calculatePath(
+    startPos: Vec2,
+    endPos: Vec2,
+    collisionLayer: number,
+  ): Vec2[] {
+    const startKey = vecToKey(startPos);
+    const endKey = vecToKey(endPos);
+
+    const manhattan = (a: Vec2, b: Vec2) =>
+      Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+
+    const blocked = new Set<string>();
+    for (const [key, occupants] of occupiedSpaces.value) {
+      if (occupants.some((e) => e.collisionLayer === collisionLayer)) {
+        blocked.add(key);
+      }
+    }
+    blocked.delete(startKey);
+
+    const endIsCollision = blocked.has(endKey);
+    const isGoal = (v: Vec2) =>
+      endIsCollision ? manhattan(v, endPos) === 1 : vecToKey(v) === endKey;
+    if (isGoal(startPos)) return [];
+
+    const heuristic = (v: Vec2) =>
+      endIsCollision
+        ? Math.max(0, manhattan(v, endPos) - 1)
+        : manhattan(v, endPos);
+
+    const cameFrom = new Map<string, Vec2>();
+    const gScore = new Map<string, number>([[startKey, 0]]);
+    const fScore = new Map<string, number>([[startKey, heuristic(startPos)]]);
+
+    const open = new Set<string>([startKey]);
+    const openPos = new Map<string, Vec2>([[startKey, startPos]]);
+
+    while (open.size > 0) {
+      let currentKey = "";
+      let currentPos = startPos;
+      let bestF = Infinity;
+      for (const key of open) {
+        const f = fScore.get(key) ?? Infinity;
+        if (f < bestF) {
+          bestF = f;
+          currentKey = key;
+          currentPos = openPos.get(key)!;
+        }
+      }
+
+      if (isGoal(currentPos)) {
+        const path: Vec2[] = [];
+        let key = currentKey;
+        let pos = currentPos;
+        while (key !== startKey) {
+          path.push(pos);
+          pos = cameFrom.get(key)!;
+          key = vecToKey(pos);
+        }
+        path.reverse();
+        return path;
+      }
+
+      open.delete(currentKey);
+      openPos.delete(currentKey);
+
+      const neighbors: Vec2[] = [
+        { x: currentPos.x + 1, y: currentPos.y },
+        { x: currentPos.x - 1, y: currentPos.y },
+        { x: currentPos.x, y: currentPos.y + 1 },
+        { x: currentPos.x, y: currentPos.y - 1 },
+      ];
+
+      for (const neighbor of neighbors) {
+        if (
+          neighbor.x < 0 ||
+          neighbor.x >= GRID_WIDTH ||
+          neighbor.y < 0 ||
+          neighbor.y >= GRID_HEIGHT
+        ) {
+          continue;
+        }
+
+        const neighborKey = vecToKey(neighbor);
+        if (blocked.has(neighborKey)) continue;
+
+        const tentativeG = (gScore.get(currentKey) ?? Infinity) + 1;
+        if (tentativeG < (gScore.get(neighborKey) ?? Infinity)) {
+          cameFrom.set(neighborKey, currentPos);
+          gScore.set(neighborKey, tentativeG);
+          fScore.set(neighborKey, tentativeG + heuristic(neighbor));
+          if (!open.has(neighborKey)) {
+            open.add(neighborKey);
+            openPos.set(neighborKey, neighbor);
+          }
+        }
+      }
+    }
+
+    return [];
   }
   //#endregion
 
@@ -303,16 +439,37 @@ export const useEntityStore = defineStore("entity", () => {
 
   function motivateAll() {
     for (const entity of entities.value) {
+      // Given current conditions, add any new motivations
       for (const condition of entity.conditions) {
         switch (condition.name) {
           case "Sustenance":
             if (
               condition.value < 50 &&
-              !entity.motivations.some((m) => m.name === "Hunger")
+              !entity.motivations.some((m) => m.name === "get-food")
             ) {
-              entity.motivations.push({ name: "Hunger" });
+              entity.motivations.push({ name: "get-food", inProgress: false });
             }
         }
+      }
+
+      // Execute the top motivation
+      const topMotivation = entity.motivations[entity.motivations.length - 1];
+      if (topMotivation && !topMotivation?.inProgress) {
+        switch (topMotivation.name) {
+          case "get-food":
+            const nearestFood = findFood(entity);
+            if (!nearestFood) break;
+            const path = calculatePath(
+              entity.pos,
+              nearestFood?.pos,
+              entity.collisionLayer,
+            );
+            entity.path = path;
+          default:
+            break;
+        }
+
+        topMotivation.inProgress = true;
       }
     }
   }

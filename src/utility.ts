@@ -4,6 +4,9 @@ import type {
   Condition,
   ConditionTypes,
   EntityTypes,
+  Feature,
+  FeatureTypes,
+  Motivation,
 } from "@/stores/useEntityStore";
 
 export type EntityDefaults = {
@@ -13,6 +16,8 @@ export type EntityDefaults = {
   secondaryColor: Color;
   speed: number;
   conditions: Condition[];
+  motivations: Motivation[];
+  features: Feature[];
 };
 
 export type ConditionDefaults = {
@@ -22,11 +27,17 @@ export type ConditionDefaults = {
   count: number;
 };
 
+export type FeatureDefaults = {
+  name: FeatureTypes;
+};
+
 const FALLBACK_ENTITY_DEFAULTS: EntityDefaults = {
   primaryColor: colors.w,
   secondaryColor: colors.w,
   speed: 0,
   conditions: [],
+  motivations: [],
+  features: [],
 };
 
 const CONDITION_DEFAULTS: Partial<Record<ConditionTypes, ConditionDefaults>> = {
@@ -38,6 +49,12 @@ const CONDITION_DEFAULTS: Partial<Record<ConditionTypes, ConditionDefaults>> = {
   },
 };
 
+const FEATURE_DEFAULTS: Partial<Record<FeatureTypes, FeatureDefaults>> = {
+  food: {
+    name: "food",
+  },
+};
+
 const ENTITY_DEFAULTS: Partial<Record<EntityTypes, EntityDefaults>> = {
   Barkeep: {
     sprite: "Barkeep",
@@ -45,6 +62,8 @@ const ENTITY_DEFAULTS: Partial<Record<EntityTypes, EntityDefaults>> = {
     secondaryColor: colors.w,
     speed: 2,
     conditions: [],
+    motivations: [],
+    features: [],
   },
   Drunkard: {
     sprite: "Drunkard",
@@ -52,6 +71,8 @@ const ENTITY_DEFAULTS: Partial<Record<EntityTypes, EntityDefaults>> = {
     secondaryColor: colors.w,
     speed: 2,
     conditions: [],
+    motivations: [],
+    features: [],
   },
   Cat: {
     sprite: "Cat",
@@ -59,6 +80,8 @@ const ENTITY_DEFAULTS: Partial<Record<EntityTypes, EntityDefaults>> = {
     secondaryColor: colors.y,
     speed: 2,
     conditions: [],
+    motivations: [],
+    features: [],
   },
   Hearth: {
     sprite: "Hearth",
@@ -66,6 +89,8 @@ const ENTITY_DEFAULTS: Partial<Record<EntityTypes, EntityDefaults>> = {
     secondaryColor: colors.B,
     speed: 0,
     conditions: [],
+    motivations: [],
+    features: [],
   },
   Man: {
     sprite: "Drunkard",
@@ -73,6 +98,8 @@ const ENTITY_DEFAULTS: Partial<Record<EntityTypes, EntityDefaults>> = {
     secondaryColor: colors.w,
     speed: 2,
     conditions: getDefaultConditionValues(["Sustenance"]),
+    motivations: [],
+    features: [],
   },
   Bread: {
     sprite: "Hearth",
@@ -80,6 +107,8 @@ const ENTITY_DEFAULTS: Partial<Record<EntityTypes, EntityDefaults>> = {
     secondaryColor: colors.w,
     speed: 0,
     conditions: [],
+    motivations: [],
+    features: getDefaultFeatureValues(["food"]),
   },
 };
 
@@ -92,6 +121,17 @@ function getDefaultConditionValues(names: ConditionTypes[]): Condition[] {
   }
 
   return conditions;
+}
+
+function getDefaultFeatureValues(names: FeatureTypes[]): Feature[] {
+  const features: Feature[] = [];
+
+  for (const featureName of names) {
+    const feature = FEATURE_DEFAULTS[featureName];
+    if (feature) features.push(feature);
+  }
+
+  return features;
 }
 
 export function getDefaultEntityValues(name: EntityTypes): EntityDefaults {
