@@ -36,6 +36,8 @@ export type EntityTypes =
 
 export type ConditionTypes = "Sustenance";
 
+export type MotivationTypes = "Hunger";
+
 export type Condition = {
   name: ConditionTypes;
   /** Value between 0 and 100 denoting the level of the condition */
@@ -44,6 +46,10 @@ export type Condition = {
   countStart: number;
   /** Counter that decrements once per tick */
   count: number;
+};
+
+export type Motivation = {
+  name: MotivationTypes;
 };
 
 export type Entity = {
@@ -58,7 +64,10 @@ export type Entity = {
   speed: number;
   tickCount: number;
   collisionLayer: number;
+  /** Features internal to this entity */
   conditions: Condition[];
+  /** Features that encourage this entity to do something */
+  motivations: Motivation[];
 };
 
 const popup = usePopupStore();
@@ -263,6 +272,7 @@ export const useEntityStore = defineStore("entity", () => {
       tickCount: 0,
       collisionLayer: 0,
       conditions: defaults.conditions,
+      motivations: [],
     };
     return push(entity);
   }
@@ -292,7 +302,19 @@ export const useEntityStore = defineStore("entity", () => {
   }
 
   function motivateAll() {
-    // MP | TODO?""
+    for (const entity of entities.value) {
+      for (const condition of entity.conditions) {
+        switch (condition.name) {
+          case "Sustenance":
+            if (
+              condition.value < 50 &&
+              !entity.motivations.some((m) => m.name === "Hunger")
+            ) {
+              entity.motivations.push({ name: "Hunger" });
+            }
+        }
+      }
+    }
   }
 
   function moveAll() {
