@@ -27,6 +27,11 @@ import {
 
 const canvasRef = ref<HTMLCanvasElement | undefined>(undefined);
 
+// Discrete speed steps in ticks/second. Arrow keys move between adjacent steps.
+const TPS_STEPS = [5, 10, 20, 40, 80, 160];
+let tpsIndex = TPS_STEPS.indexOf(20);
+let TICK_MS = 1000 / (TPS_STEPS[tpsIndex] ?? 20);
+
 // Handle uneven device pixel ratios to get pixel-perfect results
 const dpr = window.devicePixelRatio || 1;
 const physicalScale = Math.round(CELL_MULTIPLIER * dpr);
@@ -73,7 +78,11 @@ onMounted(async () => {
   unregisterWalls = entityStore.registerSource(woodPlasterWalls.entities);
 
   // MP | debug area start
-  entityStore.createEntity({ name: "Man", pos: { x: 5, y: 5 } });
+  entityStore.createEntity({
+    name: "Man",
+    pos: { x: 5, y: 5 },
+    collisionLayer: 1,
+  });
   entityStore.createEntity({ name: "Bread", pos: { x: 20, y: 10 } });
   // MP | debug area end
 
@@ -81,19 +90,43 @@ onMounted(async () => {
     entityStore.tick();
   }
 
-  // 20 ticks/second
-  const TICK_MS = 50;
-  tickIntervalId = setInterval(gameTick, TICK_MS);
+  function restartTick() {
+    if (tickIntervalId !== null) clearInterval(tickIntervalId);
+    tickIntervalId = setInterval(gameTick, TICK_MS);
+  }
+
+  onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "ArrowRight") {
+      tpsIndex = Math.min(TPS_STEPS.length - 1, tpsIndex + 1);
+      TICK_MS = 1000 / (TPS_STEPS[tpsIndex] ?? 20);
+      console.log(`Sim speed: ${TPS_STEPS[tpsIndex]} ticks/second`);
+      restartTick();
+    } else if (e.key === "ArrowLeft") {
+      tpsIndex = Math.max(0, tpsIndex - 1);
+      TICK_MS = 1000 / (TPS_STEPS[tpsIndex] ?? 20);
+      console.log(`Sim speed: ${TPS_STEPS[tpsIndex]} ticks/second`);
+      restartTick();
+    }
+  };
+  window.addEventListener("keydown", onKeyDown);
+
+  restartTick();
 
   requestAnimationFrame(view.render);
 });
 
 let tickIntervalId: ReturnType<typeof setInterval> | null = null;
 let unregisterWalls: (() => void) | null = null;
+let onKeyDown: ((e: KeyboardEvent) => void) | null = null;
+
 onUnmounted(() => {
   if (tickIntervalId !== null) {
     clearInterval(tickIntervalId);
     tickIntervalId = null;
+  }
+  if (onKeyDown) {
+    window.removeEventListener("keydown", onKeyDown);
+    onKeyDown = null;
   }
   unregisterWalls?.();
   view.teardown();

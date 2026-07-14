@@ -83,6 +83,8 @@ export type Entity = {
   motivations: Motivation[];
   /** Features that describe this entity */
   features: Feature[];
+  /** Action log to keep track of what the entity has been up to */
+  log: string;
 };
 
 const popup = usePopupStore();
@@ -187,6 +189,10 @@ export const useEntityStore = defineStore("entity", () => {
     return spriteNames.indexOf(name);
   }
 
+  function logMessage(entity: Entity, message: string) {
+    entity.log += `${message}\n`;
+  }
+
   function checkSpace(pos: Vec2): boolean {
     return occupiedSpaces.value.has(vecToKey(pos));
   }
@@ -271,9 +277,18 @@ export const useEntityStore = defineStore("entity", () => {
     primaryColor?: Color;
     secondaryColor?: Color;
     speed?: number;
+    collisionLayer?: number;
   }): string {
-    const { oldPos, pos, name, sprite, primaryColor, secondaryColor, speed } =
-      opts;
+    const {
+      oldPos,
+      pos,
+      name,
+      sprite,
+      primaryColor,
+      secondaryColor,
+      speed,
+      collisionLayer,
+    } = opts;
     const defaults = getDefaultEntityValues(opts.name);
     const entity: Entity = {
       oldPos: oldPos,
@@ -286,11 +301,12 @@ export const useEntityStore = defineStore("entity", () => {
       speed: speed ?? defaults.speed,
       speedTick: speed ?? defaults.speed,
       tickCount: 0,
-      collisionLayer: 0,
+      collisionLayer: collisionLayer ?? 0,
       path: [],
       conditions: defaults.conditions,
       motivations: [],
       features: defaults.features,
+      log: "",
     };
     return push(entity);
   }
@@ -430,9 +446,6 @@ export const useEntityStore = defineStore("entity", () => {
         if (condition.count <= 0) {
           condition.value = Math.max(0, condition.value - 1);
           condition.count = condition.countStart;
-          console.log(
-            `MP | ${entity.name}'s condition ${condition.name} is decremented by 1 to ${condition.value}`,
-          );
         }
       }
     }
@@ -448,6 +461,7 @@ export const useEntityStore = defineStore("entity", () => {
               condition.value < 50 &&
               !entity.motivations.some((m) => m.name === "get-food")
             ) {
+              logMessage(entity, `Hungry.`);
               entity.motivations.push({ name: "get-food", inProgress: false });
             }
         }
@@ -456,9 +470,6 @@ export const useEntityStore = defineStore("entity", () => {
       // Execute the top motivation
       const topMotivation = entity.motivations[entity.motivations.length - 1];
       if (topMotivation && !topMotivation?.inProgress) {
-        console.log(
-          `MP | handling ${entity.name}'s motivation: ${topMotivation.name}`,
-        );
         switch (topMotivation.name) {
           case "get-food":
             const nearestFood = findFood(entity);
@@ -468,7 +479,7 @@ export const useEntityStore = defineStore("entity", () => {
               nearestFood?.pos,
               entity.collisionLayer,
             );
-            console.log(`MP | adding path to ${entity.name}`, path);
+            logMessage(entity, `Looking for a path to food.`);
             entity.path = path;
           default:
             break;
@@ -484,7 +495,6 @@ export const useEntityStore = defineStore("entity", () => {
       entity.speedTick -= 1;
       if (entity.speedTick <= 0 && entity.path.length > 0) {
         const newPosition = entity.path.pop();
-        console.log(`MP | moving ${entity.name} to ${newPosition}`);
         if (newPosition) entity.pos = newPosition;
         entity.speedTick = entity.speed;
       }
@@ -552,6 +562,14 @@ export const useEntityStore = defineStore("entity", () => {
     entities.value = [];
   }
 
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.key === "l") {
+      for (const entity of entities.value) {
+        if (entity.name === "Man") console.log(entity.log);
+      }
+    }
+  }
+
   async function init(canvas?: HTMLCanvasElement) {
     $reset();
     const spriteImages = await Promise.all(
@@ -560,6 +578,7 @@ export const useEntityStore = defineStore("entity", () => {
     spriteCount.value = spriteImages.length;
     spriteSheet.value = _buildSpriteSheet(spriteImages);
     canvasRef.value = canvas;
+    window.addEventListener("keydown", onKeyDown);
   }
 
   return {
