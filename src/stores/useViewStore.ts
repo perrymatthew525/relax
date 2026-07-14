@@ -3,12 +3,11 @@ import vertexShaderSource from "@/shaders/checker.vert?raw";
 import fragmentShaderSource from "@/shaders/checker.frag?raw";
 import { ref } from "vue";
 import { useEntityStore, type Vec2 } from "./useEntityStore";
-import * as colors from "@/composables/useColors";
 
 export const GRID_WIDTH = 50;
 export const GRID_HEIGHT = 16;
 export const CELL_MULTIPLIER = 1.5;
-const BACKGROUND_COLOR = colors.bl;
+const BACKGROUND_COLOR = { R: 9, G: 9, B: 11 };
 
 enum TextureUnit {
   Grid = 0,

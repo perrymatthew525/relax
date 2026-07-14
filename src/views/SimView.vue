@@ -81,7 +81,6 @@ onMounted(async () => {
   entityStore.createEntity({
     name: "Man",
     pos: { x: 5, y: 5 },
-    collisionLayer: 1,
   });
   entityStore.createEntity({ name: "Bread", pos: { x: 20, y: 10 } });
   // MP | debug area end

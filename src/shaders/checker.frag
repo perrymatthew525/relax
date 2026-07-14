@@ -30,7 +30,7 @@ void main() {
   vec2 cellId = floor(v_uv * gridSize);
 
   // MP | Add thickness here to see the grid squares
-  float thickness = 0.04;
+  float thickness = 0.02;
   // Draw borders on left and bottom edges of each cell
   float edge = step(cell.x, thickness) + step(cell.y, thickness);
   // Draw borders on the far right and top edges of the grid
@@ -46,7 +46,7 @@ void main() {
   vec4 colorData = texture2D(u_colors, gridUV);
   vec3 secondaryColor = colorData.rgb;
 
-  vec3 color = mix(u_bgColor, vec3(0.3), outline);
+  vec3 color = mix(u_bgColor, vec3(0.7), outline);
 
   vec4 sprite = drawSprite(spriteIdx, cell);
   if (sprite.a > 0.0) {
