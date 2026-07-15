@@ -18,6 +18,7 @@ export type EntityDefaults = {
   conditions: Condition[];
   motivations: Motivation[];
   features: Feature[];
+  value?: number;
 };
 
 export type ConditionDefaults = {
@@ -109,6 +110,7 @@ const ENTITY_DEFAULTS: Partial<Record<EntityTypes, EntityDefaults>> = {
     conditions: [],
     motivations: [],
     features: getDefaultFeatureValues(["food"]),
+    value: 30,
   },
 };
 

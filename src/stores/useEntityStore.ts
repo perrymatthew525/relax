@@ -15,6 +15,8 @@ import { usePopupStore, type Command, type CommandList } from "./usePopupStore";
 import * as colors from "@/composables/useColors";
 import { GRID_HEIGHT, GRID_WIDTH } from "@/stores/useViewStore";
 import { getDefaultEntityValues } from "@/utility";
+import { useMotivations } from "@/composables/useMotivations";
+import { useActions } from "@/composables/useActions";
 
 export type Color = { R: number; G: number; B: number };
 export type Vec2 = { x: number; y: number };
@@ -36,7 +38,7 @@ export type EntityTypes =
 
 export type ConditionTypes = "Sustenance";
 
-export type MotivationTypes = "get-food";
+export type MotivationTypes = "get-food" | "eat-food";
 
 export type FeatureTypes = "food";
 
@@ -52,8 +54,6 @@ export type Condition = {
 
 export type Motivation = {
   name: MotivationTypes;
-  /** Indicates whether this motivation is currently being processed */
-  inProgress: boolean;
 };
 
 export type Feature = {
@@ -83,8 +83,12 @@ export type Entity = {
   motivations: Motivation[];
   /** Features that describe this entity */
   features: Feature[];
+  /** Any entities this entity is holding */
+  inventory: Entity[];
   /** Action log to keep track of what the entity has been up to */
   log: string;
+  /** An optional general numeric value used in different ways */
+  value?: number;
 };
 
 const popup = usePopupStore();
@@ -109,6 +113,10 @@ async function _loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+export function _logMessage(entity: Entity, message: string) {
+  entity.log += `${message}\n`;
+}
+
 export const useEntityStore = defineStore("entity", () => {
   const spriteMap: Record<string, string> = {
     Barkeep: barkeepUrl,
@@ -131,6 +139,9 @@ export const useEntityStore = defineStore("entity", () => {
   const spriteCount = ref(0);
 
   const canvasRef = ref<HTMLCanvasElement | undefined>(undefined);
+
+  const motivations = useMotivations();
+  const actions = useActions();
 
   const allEntities = computed(() => {
     const all: Entity[] = [...entities.value];
@@ -182,15 +193,13 @@ export const useEntityStore = defineStore("entity", () => {
   }
 
   function pop(id: string) {
+    const entity = get(id);
+    if (entity) view.clearCell(entity.oldPos ?? entity.pos);
     entities.value = entities.value.filter((c) => c.id !== id);
   }
 
   function getSpriteIndex(name: string) {
     return spriteNames.indexOf(name);
-  }
-
-  function logMessage(entity: Entity, message: string) {
-    entity.log += `${message}\n`;
   }
 
   function checkSpace(pos: Vec2): boolean {
@@ -305,8 +314,10 @@ export const useEntityStore = defineStore("entity", () => {
       path: [],
       conditions: defaults.conditions,
       motivations: [],
+      inventory: [],
       features: defaults.features,
       log: "",
+      value: defaults.value,
     };
     return push(entity);
   }
@@ -323,7 +334,7 @@ export const useEntityStore = defineStore("entity", () => {
   //#endregion
 
   //#region Helpers
-  function findFood(entity: Entity) {
+  function findWorldFood(entity: Entity) {
     for (const candidateEntity of entities.value) {
       if (candidateEntity.id === entity.id) continue;
       if (candidateEntity.features.some((feature) => feature.name === "food"))
@@ -453,40 +464,7 @@ export const useEntityStore = defineStore("entity", () => {
 
   function motivateAll() {
     for (const entity of entities.value) {
-      // Given current conditions, add any new motivations
-      for (const condition of entity.conditions) {
-        switch (condition.name) {
-          case "Sustenance":
-            if (
-              condition.value < 50 &&
-              !entity.motivations.some((m) => m.name === "get-food")
-            ) {
-              logMessage(entity, `Hungry.`);
-              entity.motivations.push({ name: "get-food", inProgress: false });
-            }
-        }
-      }
-
-      // Execute the top motivation
-      const topMotivation = entity.motivations[entity.motivations.length - 1];
-      if (topMotivation && !topMotivation?.inProgress) {
-        switch (topMotivation.name) {
-          case "get-food":
-            const nearestFood = findFood(entity);
-            if (!nearestFood) break;
-            const path = calculatePath(
-              entity.pos,
-              nearestFood?.pos,
-              entity.collisionLayer,
-            );
-            logMessage(entity, `Looking for a path to food.`);
-            entity.path = path;
-          default:
-            break;
-        }
-
-        topMotivation.inProgress = true;
-      }
+      motivations.motivateEntity(entity);
     }
   }
 
@@ -502,7 +480,9 @@ export const useEntityStore = defineStore("entity", () => {
   }
 
   function actionAll() {
-    // MP | TODO
+    for (const entity of entities.value) {
+      actions.actionEntity(entity);
+    }
   }
 
   function tick() {
@@ -586,9 +566,12 @@ export const useEntityStore = defineStore("entity", () => {
     tick,
     $reset,
     get,
+    pop,
     getSpriteIndex,
     registerSource,
     createEntity,
+    findWorldFood,
+    calculatePath,
     spriteSheet,
     spriteCount,
     placeCharactersCommand,
