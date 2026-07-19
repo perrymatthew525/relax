@@ -53,9 +53,10 @@ export function useActions() {
             if (isAdjacent(entity.pos, nearbyFood.pos)) {
               addToInventory(entity, nearbyFood);
               entity.motivations.pop();
-              _logMessage(entity, `Picked up ${nearbyFood.name}.`);
               break;
             }
+
+            if (entity.path.length > 0) break;
 
             const path = entityStore.calculatePath(
               entity.pos,
