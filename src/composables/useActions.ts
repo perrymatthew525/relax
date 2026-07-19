@@ -4,6 +4,7 @@ import {
   type Entity,
   type Vec2,
 } from "@/stores/useEntityStore";
+import { getRandomTile } from "@/utility";
 
 export function useActions() {
   const entityStore = useEntityStore();
@@ -12,7 +13,7 @@ export function useActions() {
     if (!food.features.some((f) => f.name === "food")) return;
     const sustenance = entity.conditions.find((c) => c.name === "Sustenance");
     if (!sustenance || !food.value) return;
-    _logMessage(entity, `Ate ${food.name} for ${food.value} sustenance`);
+    _logMessage(entity, `Ate ${food.name} for ${food.value} sustenance.`);
     sustenance.value += Math.min(sustenance.value + food.value, 100);
   }
 
@@ -23,7 +24,7 @@ export function useActions() {
   function addToInventory(entity: Entity, item: Entity) {
     entityStore.pop(item.id);
     entity.inventory.push(item);
-    _logMessage(entity, `Picked up ${item.name}`);
+    _logMessage(entity, `Picked up ${item.name}.`);
   }
 
   // MP | TODO: Add food ranking system
@@ -43,21 +44,39 @@ export function useActions() {
     if (topMotivation) {
       switch (topMotivation.name) {
         case "get-food":
-          const nearestFood = entityStore.findWorldFood(entity);
-          if (!nearestFood) break;
-          if (isAdjacent(entity.pos, nearestFood.pos)) {
-            addToInventory(entity, nearestFood);
-            entity.motivations.pop();
+          const nearbyEntities = entityStore.findNearbyEntities(entity, 3);
+          const nearbyFood = nearbyEntities.find((e) =>
+            e.features.some((f) => f.name === "food"),
+          );
+
+          if (nearbyFood) {
+            if (isAdjacent(entity.pos, nearbyFood.pos)) {
+              addToInventory(entity, nearbyFood);
+              entity.motivations.pop();
+              _logMessage(entity, `Picked up ${nearbyFood.name}.`);
+              break;
+            }
+
+            const path = entityStore.calculatePath(
+              entity.pos,
+              nearbyFood?.pos,
+              entity.collisionLayer,
+            );
+            _logMessage(entity, `Found a path to food.`);
+            entity.path = path;
             break;
           }
+
+          if (entity.path.length > 0) break;
+
+          const randomTile = getRandomTile();
           const path = entityStore.calculatePath(
             entity.pos,
-            nearestFood?.pos,
+            randomTile,
             entity.collisionLayer,
           );
           _logMessage(entity, `Looking for a path to food.`);
           entity.path = path;
-          entity.motivations.pop();
           break;
 
         case "eat-food":

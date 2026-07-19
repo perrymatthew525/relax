@@ -1,9 +1,4 @@
-import type {
-  Color,
-  Entity,
-  Vec2,
-  WallSuffix,
-} from "@/stores/useEntityStore";
+import type { Color, Entity, Vec2, WallSuffix } from "@/stores/useEntityStore";
 import { computed, ref } from "vue";
 
 type WallTypes = "WoodPlaster";
@@ -62,13 +57,24 @@ export function useWalls(type: WallTypes) {
   }
 
   const entities = computed<Entity[]>(() => {
-    return [...wallMap.value.values()].map((wall) => ({
-      ...wall,
-      name: `${wallType.value}${findSuffix(wall)}`,
-      speed: 0,
-      tickCount: 0,
-      collisionLayer: 0,
-    }));
+    return [...wallMap.value.values()].map((wall) => {
+      const name = `${wallType.value}${findSuffix(wall)}` as const;
+      return {
+        ...wall,
+        name,
+        sprite: name,
+        speed: 0,
+        speedTick: 0,
+        tickCount: 0,
+        collisionLayer: 0,
+        path: [],
+        conditions: [],
+        motivations: [],
+        features: [],
+        inventory: [],
+        log: "",
+      };
+    });
   });
 
   function createWall(opts: {

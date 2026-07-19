@@ -24,6 +24,8 @@ import {
   type Command,
   type CommandList,
 } from "@/stores/usePopupStore";
+import { getRandomTile } from "@/utility";
+import * as colors from "@/composables/useColors";
 
 const canvasRef = ref<HTMLCanvasElement | undefined>(undefined);
 
@@ -78,11 +80,29 @@ onMounted(async () => {
   unregisterWalls = entityStore.registerSource(woodPlasterWalls.entities);
 
   // MP | debug area start
-  entityStore.createEntity({
-    name: "Man",
-    pos: { x: 5, y: 5 },
-  });
-  entityStore.createEntity({ name: "Bread", pos: { x: 20, y: 10 } });
+  for (let i = 0; i < 3; i++) {
+    const randomTile = getRandomTile();
+    entityStore.createEntity({
+      name: "Man",
+      pos: randomTile,
+    });
+  }
+  for (let i = 0; i < 15; i++) {
+    const randomTile = getRandomTile();
+    entityStore.createEntity({
+      name: "Bread",
+      pos: randomTile,
+    });
+  }
+
+  for (let i = 0; i < 120; i++) {
+    const randomTile = getRandomTile();
+    woodPlasterWalls.createWall({
+      pos: randomTile,
+      primaryColor: colors.br,
+      secondaryColor: colors.w,
+    });
+  }
   // MP | debug area end
 
   function gameTick() {

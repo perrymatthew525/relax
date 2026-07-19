@@ -7,7 +7,9 @@ import type {
   Feature,
   FeatureTypes,
   Motivation,
+  Vec2,
 } from "@/stores/useEntityStore";
+import { GRID_HEIGHT, GRID_WIDTH } from "./stores/useViewStore";
 
 export type EntityDefaults = {
   /** Sprite to render with. When omitted, callers fall back to the entity name. */
@@ -138,4 +140,11 @@ function getDefaultFeatureValues(names: FeatureTypes[]): Feature[] {
 
 export function getDefaultEntityValues(name: EntityTypes): EntityDefaults {
   return ENTITY_DEFAULTS[name] ?? FALLBACK_ENTITY_DEFAULTS;
+}
+
+export function getRandomTile(): Vec2 {
+  return {
+    x: Math.floor(Math.random() * GRID_WIDTH),
+    y: Math.floor(Math.random() * GRID_HEIGHT),
+  };
 }

@@ -30,7 +30,7 @@ void main() {
   vec2 cellId = floor(v_uv * gridSize);
 
   // MP | Add thickness here to see the grid squares
-  float thickness = 0.02;
+  float thickness = 0.00;
   // Draw borders on left and bottom edges of each cell
   float edge = step(cell.x, thickness) + step(cell.y, thickness);
   // Draw borders on the far right and top edges of the grid

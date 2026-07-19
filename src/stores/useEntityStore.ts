@@ -159,7 +159,8 @@ export const useEntityStore = defineStore("entity", () => {
     return map;
   });
 
-  const occupiedSpaces = computed(() => {
+  /** Keyed on tile coordinates (see `vecToKey`), valued with the entities standing on that tile. */
+  const tileMap = computed(() => {
     const map = new Map<string, Entity[]>();
     for (const entity of allEntities.value) {
       const key = vecToKey(entity.pos);
@@ -202,12 +203,16 @@ export const useEntityStore = defineStore("entity", () => {
     return spriteNames.indexOf(name);
   }
 
+  function getEntitiesPerTile(pos: Vec2): Entity[] {
+    return tileMap.value.get(vecToKey(pos)) ?? [];
+  }
+
   function checkSpace(pos: Vec2): boolean {
-    return occupiedSpaces.value.has(vecToKey(pos));
+    return tileMap.value.has(vecToKey(pos));
   }
 
   function checkCollision(entity: Entity, intendedPos: Vec2): boolean {
-    const entities = occupiedSpaces.value.get(vecToKey(intendedPos));
+    const entities = tileMap.value.get(vecToKey(intendedPos));
     if (!entities) return false;
     return entities.some((e) => e.collisionLayer === entity.collisionLayer);
   }
@@ -334,6 +339,22 @@ export const useEntityStore = defineStore("entity", () => {
   //#endregion
 
   //#region Helpers
+  function findNearbyEntities(entity: Entity, range: number): Entity[] {
+    const nearby: Entity[] = [];
+    for (let dy = -range; dy <= range; dy++) {
+      for (let dx = -range; dx <= range; dx++) {
+        const pos = { x: entity.pos.x + dx, y: entity.pos.y + dy };
+        if (pos.x < 0 || pos.x >= GRID_WIDTH) continue;
+        if (pos.y < 0 || pos.y >= GRID_HEIGHT) continue;
+        for (const candidate of getEntitiesPerTile(pos)) {
+          if (candidate.id === entity.id) continue;
+          nearby.push(candidate);
+        }
+      }
+    }
+    return nearby;
+  }
+
   function findWorldFood(entity: Entity) {
     for (const candidateEntity of entities.value) {
       if (candidateEntity.id === entity.id) continue;
@@ -360,7 +381,7 @@ export const useEntityStore = defineStore("entity", () => {
       Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
     const blocked = new Set<string>();
-    for (const [key, occupants] of occupiedSpaces.value) {
+    for (const [key, occupants] of tileMap.value) {
       if (occupants.some((e) => e.collisionLayer === collisionLayer)) {
         blocked.add(key);
       }
@@ -570,8 +591,11 @@ export const useEntityStore = defineStore("entity", () => {
     getSpriteIndex,
     registerSource,
     createEntity,
+    getEntitiesPerTile,
+    findNearbyEntities,
     findWorldFood,
     calculatePath,
+    tileMap,
     spriteSheet,
     spriteCount,
     placeCharactersCommand,
