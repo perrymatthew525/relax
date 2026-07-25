@@ -4,6 +4,13 @@ import barkeepUrl from "@/assets/Barkeep.png";
 import drunkardUrl from "@/assets/Drunkard.png";
 import catUrl from "@/assets/Cat.png";
 import hearthUrl from "@/assets/Hearth.png";
+import barrelUrl from "@/assets/Barrel.png";
+import breadUrl from "@/assets/Bread.png";
+import fishUrl from "@/assets/Fish.png";
+import man1Url from "@/assets/Man1.png";
+import treeUrl from "@/assets/Tree.png";
+import waterUrl from "@/assets/Water.png";
+import woodUrl from "@/assets/Wood.png";
 import woodPlasterVUrl from "@/assets/WoodPlasterV.png";
 import woodPlasterHUrl from "@/assets/WoodPlasterH.png";
 import woodPlasterNEUrl from "@/assets/WoodPlasterNE.png";
@@ -30,10 +37,16 @@ export type WallSuffix = "V" | "H" | "NE" | "NW" | "SE" | "SW";
 export type EntityTypes =
   | "Barkeep"
   | "Man"
+  | "Man1"
   | "Drunkard"
   | "Cat"
   | "Hearth"
   | "Bread"
+  | "Barrel"
+  | "Fish"
+  | "Tree"
+  | "Water"
+  | "Wood"
   | `WoodPlaster${WallSuffix}`;
 
 export type ConditionTypes = "Sustenance";
@@ -123,6 +136,13 @@ export const useEntityStore = defineStore("entity", () => {
     Drunkard: drunkardUrl,
     Cat: catUrl,
     Hearth: hearthUrl,
+    Barrel: barrelUrl,
+    Bread: breadUrl,
+    Fish: fishUrl,
+    Man1: man1Url,
+    Tree: treeUrl,
+    Water: waterUrl,
+    Wood: woodUrl,
     // Wood Plaster Wall Tiles
     WoodPlasterV: woodPlasterVUrl,
     WoodPlasterH: woodPlasterHUrl,
