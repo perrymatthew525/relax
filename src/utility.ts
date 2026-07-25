@@ -109,7 +109,7 @@ const ENTITY_DEFAULTS: Partial<Record<EntityTypes, EntityDefaults>> = {
   },
   Bread: {
     sprite: "Bread",
-    primaryColor: colors.br,
+    primaryColor: colors.cr,
     secondaryColor: colors.w,
     speed: 0,
     conditions: [],

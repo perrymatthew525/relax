@@ -5,12 +5,14 @@
       <router-view class="py-4" />
     </div>
     <PopupMenu />
+    <SnackbarMenu />
   </div>
 </template>
 
 <script setup lang="ts">
 import TopTaskbar from "@/components/TopTaskbar.vue";
 import PopupMenu from "@/components/PopupMenu.vue";
+import SnackbarMenu from "@/components/SnackbarMenu.vue";
 import { usePopupStore } from "@/stores/usePopupStore";
 
 const popup = usePopupStore();

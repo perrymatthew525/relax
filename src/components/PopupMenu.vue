@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="popup.showMenu"
-    class="fixed inset-0 flex items-center justify-center z-50"
+    class="fixed inset-0 flex items-start justify-center pt-[33vh] z-50"
   >
     <div class="bg-zinc-950 px-3 pb-3 min-w-[25vw]">
       <ContainerBox

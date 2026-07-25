@@ -24,6 +24,7 @@ import {
   type Command,
   type CommandList,
 } from "@/stores/usePopupStore";
+import { useSnackbarStore } from "@/stores/useSnackbarStore";
 import { getRandomTile } from "@/utility";
 import * as colors from "@/composables/useColors";
 
@@ -45,6 +46,7 @@ const cssHeight = canvasHeight / dpr + "px";
 const entityStore = useEntityStore();
 const view = useViewStore();
 const popup = usePopupStore();
+const snackbar = useSnackbarStore();
 const woodPlasterWalls = useWalls("WoodPlaster");
 
 //#region Commands
@@ -122,13 +124,32 @@ onMounted(async () => {
     tickIntervalId = setInterval(gameTick, TICK_MS);
   }
 
+  let isPaused = false;
+  let prepauseTickMs = TICK_MS;
+
   onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "ArrowRight") {
+    if (e.key === " ") {
+      e.preventDefault();
+      if (!isPaused) {
+        isPaused = true;
+        prepauseTickMs = TICK_MS;
+        if (tickIntervalId !== null) {
+          clearInterval(tickIntervalId);
+          tickIntervalId = null;
+        }
+        snackbar.show("Paused");
+      } else {
+        isPaused = false;
+        TICK_MS = prepauseTickMs;
+        restartTick();
+        snackbar.hide();
+      }
+    } else if (e.key === "ArrowRight" && !isPaused) {
       tpsIndex = Math.min(TPS_STEPS.length - 1, tpsIndex + 1);
       TICK_MS = 1000 / (TPS_STEPS[tpsIndex] ?? 20);
       console.log(`Sim speed: ${TPS_STEPS[tpsIndex]} ticks/second`);
       restartTick();
-    } else if (e.key === "ArrowLeft") {
+    } else if (e.key === "ArrowLeft" && !isPaused) {
       tpsIndex = Math.max(0, tpsIndex - 1);
       TICK_MS = 1000 / (TPS_STEPS[tpsIndex] ?? 20);
       console.log(`Sim speed: ${TPS_STEPS[tpsIndex]} ticks/second`);
