@@ -11,7 +11,7 @@ export function useActions() {
 
   function eatFood(entity: Entity, food: Entity) {
     if (!food.features.some((f) => f.name === "food")) return;
-    const sustenance = entity.conditions.find((c) => c.name === "Sustenance");
+    const sustenance = entity.conditions.find((c) => c.name === "sustenance");
     if (!sustenance || !food.value) return;
     _logMessage(entity, `Ate ${food.name} for ${food.value} sustenance.`);
     sustenance.value += Math.min(sustenance.value + food.value, 100);
@@ -37,48 +37,76 @@ export function useActions() {
     return food;
   }
 
+  /**
+   * Moves `entity` toward the nearest entity matching `matches`. If a match is
+   * already adjacent it is returned so the caller can act on it. Otherwise a
+   * path is set toward the match, or, if none is nearby, toward a random tile to
+   * keep searching. `label` is used in the entity's log (e.g. "food").
+   */
+  function wanderAndFind(
+    entity: Entity,
+    matches: (e: Entity) => boolean,
+    label: string,
+  ): Entity | undefined {
+    const nearbyMatch = entityStore.findNearbyEntities(entity, 3).find(matches);
+
+    if (nearbyMatch) {
+      if (isAdjacent(entity.pos, nearbyMatch.pos)) return nearbyMatch;
+
+      if (entity.path.length > 0) return undefined;
+
+      entity.path = entityStore.calculatePath(
+        entity.pos,
+        nearbyMatch.pos,
+        entity.collisionLayer,
+      );
+      _logMessage(entity, `Found a path to ${label}.`);
+      return undefined;
+    }
+
+    if (entity.path.length > 0) return undefined;
+
+    // Wander to keep searching
+    entity.path = entityStore.calculatePath(
+      entity.pos,
+      getRandomTile(),
+      entity.collisionLayer,
+    );
+    _logMessage(entity, `Looking for a path to ${label}.`);
+    return undefined;
+  }
+
   function actionEntity(entity: Entity) {
     // Execute the top motivation
     // MP | TODO: Add a motivation ranking system, then don't just pop the motivations once they're dealt with
     const topMotivation = entity.motivations[entity.motivations.length - 1];
     if (topMotivation) {
       switch (topMotivation.name) {
-        case "get-food":
-          const nearbyEntities = entityStore.findNearbyEntities(entity, 3);
-          const nearbyFood = nearbyEntities.find((e) =>
-            e.features.some((f) => f.name === "food"),
+        case "get-food": {
+          const food = wanderAndFind(
+            entity,
+            (e) => e.features.some((f) => f.name === "food"),
+            "food",
           );
-
-          if (nearbyFood) {
-            if (isAdjacent(entity.pos, nearbyFood.pos)) {
-              addToInventory(entity, nearbyFood);
-              entity.motivations.pop();
-              break;
-            }
-
-            if (entity.path.length > 0) break;
-
-            const path = entityStore.calculatePath(
-              entity.pos,
-              nearbyFood?.pos,
-              entity.collisionLayer,
-            );
-            _logMessage(entity, `Found a path to food.`);
-            entity.path = path;
-            break;
+          if (food) {
+            addToInventory(entity, food);
+            entity.motivations.pop();
           }
-
-          if (entity.path.length > 0) break;
-
-          const randomTile = getRandomTile();
-          const path = entityStore.calculatePath(
-            entity.pos,
-            randomTile,
-            entity.collisionLayer,
-          );
-          _logMessage(entity, `Looking for a path to food.`);
-          entity.path = path;
           break;
+        }
+
+        case "source-food": {
+          const foodSource = wanderAndFind(
+            entity,
+            (e) => e.features.some((f) => f.name.startsWith("food-source-")),
+            "a food source",
+          );
+          if (foodSource) {
+            // MP | TODO: Harvest food from the source
+            // entity.motivations.pop();
+          }
+          break;
+        }
 
         case "eat-food":
           const ownedFood = getOwnedFood(entity);

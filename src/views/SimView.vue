@@ -24,6 +24,8 @@ import {
   type Command,
   type CommandList,
 } from "@/stores/usePopupStore";
+import { useSnackbarStore } from "@/stores/useSnackbarStore";
+import { useEntitySelectionStore } from "@/stores/useEntitySelectionStore";
 import { getRandomTile } from "@/utility";
 import * as colors from "@/composables/useColors";
 
@@ -45,6 +47,8 @@ const cssHeight = canvasHeight / dpr + "px";
 const entityStore = useEntityStore();
 const view = useViewStore();
 const popup = usePopupStore();
+const snackbar = useSnackbarStore();
+const selection = useEntitySelectionStore();
 const woodPlasterWalls = useWalls("WoodPlaster");
 
 //#region Commands
@@ -87,7 +91,7 @@ onMounted(async () => {
       pos: randomTile,
     });
   }
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 3; i++) {
     const randomTile = getRandomTile();
     entityStore.createEntity({
       name: "Bread",
@@ -103,6 +107,14 @@ onMounted(async () => {
       secondaryColor: colors.w,
     });
   }
+
+  for (let i = 0; i < 10; i++) {
+    const randomTile = getRandomTile();
+    entityStore.createEntity({
+      name: "Water",
+      pos: randomTile,
+    });
+  }
   // MP | debug area end
 
   function gameTick() {
@@ -114,13 +126,32 @@ onMounted(async () => {
     tickIntervalId = setInterval(gameTick, TICK_MS);
   }
 
+  let isPaused = false;
+  let prepauseTickMs = TICK_MS;
+
   onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "ArrowRight") {
+    if (e.key === " ") {
+      e.preventDefault();
+      if (!isPaused) {
+        isPaused = true;
+        prepauseTickMs = TICK_MS;
+        if (tickIntervalId !== null) {
+          clearInterval(tickIntervalId);
+          tickIntervalId = null;
+        }
+        snackbar.show("Paused");
+      } else {
+        isPaused = false;
+        TICK_MS = prepauseTickMs;
+        restartTick();
+        snackbar.hide();
+      }
+    } else if (e.key === "ArrowRight" && !isPaused) {
       tpsIndex = Math.min(TPS_STEPS.length - 1, tpsIndex + 1);
       TICK_MS = 1000 / (TPS_STEPS[tpsIndex] ?? 20);
       console.log(`Sim speed: ${TPS_STEPS[tpsIndex]} ticks/second`);
       restartTick();
-    } else if (e.key === "ArrowLeft") {
+    } else if (e.key === "ArrowLeft" && !isPaused) {
       tpsIndex = Math.max(0, tpsIndex - 1);
       TICK_MS = 1000 / (TPS_STEPS[tpsIndex] ?? 20);
       console.log(`Sim speed: ${TPS_STEPS[tpsIndex]} ticks/second`);
@@ -128,6 +159,21 @@ onMounted(async () => {
     }
   };
   window.addEventListener("keydown", onKeyDown);
+
+  onCanvasClick = (e: MouseEvent) => {
+    const canvas = canvasRef.value;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const fracX = (e.clientX - rect.left) / rect.width;
+    const fracY = (e.clientY - rect.top) / rect.height;
+    if (fracX < 0 || fracX >= 1 || fracY < 0 || fracY >= 1) return;
+    // v_uv origin is bottom-left, so flip Y to match entity tile coordinates
+    selection.selectTile({
+      x: Math.min(GRID_WIDTH - 1, Math.floor(fracX * GRID_WIDTH)),
+      y: Math.min(GRID_HEIGHT - 1, Math.floor((1 - fracY) * GRID_HEIGHT)),
+    });
+  };
+  canvasRef.value?.addEventListener("click", onCanvasClick);
 
   restartTick();
 
@@ -137,6 +183,7 @@ onMounted(async () => {
 let tickIntervalId: ReturnType<typeof setInterval> | null = null;
 let unregisterWalls: (() => void) | null = null;
 let onKeyDown: ((e: KeyboardEvent) => void) | null = null;
+let onCanvasClick: ((e: MouseEvent) => void) | null = null;
 
 onUnmounted(() => {
   if (tickIntervalId !== null) {
@@ -147,6 +194,11 @@ onUnmounted(() => {
     window.removeEventListener("keydown", onKeyDown);
     onKeyDown = null;
   }
+  if (onCanvasClick) {
+    canvasRef.value?.removeEventListener("click", onCanvasClick);
+    onCanvasClick = null;
+  }
+  selection.close();
   unregisterWalls?.();
   view.teardown();
 });

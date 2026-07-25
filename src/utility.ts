@@ -44,8 +44,8 @@ const FALLBACK_ENTITY_DEFAULTS: EntityDefaults = {
 };
 
 const CONDITION_DEFAULTS: Partial<Record<ConditionTypes, ConditionDefaults>> = {
-  Sustenance: {
-    name: "Sustenance",
+  sustenance: {
+    name: "sustenance",
     value: 100,
     countStart: 20,
     count: 20,
@@ -55,6 +55,9 @@ const CONDITION_DEFAULTS: Partial<Record<ConditionTypes, ConditionDefaults>> = {
 const FEATURE_DEFAULTS: Partial<Record<FeatureTypes, FeatureDefaults>> = {
   food: {
     name: "food",
+  },
+  "food-source-fish": {
+    name: "food-source-fish",
   },
 };
 
@@ -96,23 +99,32 @@ const ENTITY_DEFAULTS: Partial<Record<EntityTypes, EntityDefaults>> = {
     features: [],
   },
   Man: {
-    sprite: "Drunkard",
+    sprite: "Man1",
     primaryColor: colors.w,
-    secondaryColor: colors.w,
+    secondaryColor: colors.B,
     speed: 10,
-    conditions: getDefaultConditionValues(["Sustenance"]),
+    conditions: getDefaultConditionValues(["sustenance"]),
     motivations: [],
     features: [],
   },
   Bread: {
-    sprite: "Hearth",
-    primaryColor: colors.br,
+    sprite: "Bread",
+    primaryColor: colors.cr,
     secondaryColor: colors.w,
     speed: 0,
     conditions: [],
     motivations: [],
     features: getDefaultFeatureValues(["food"]),
     value: 30,
+  },
+  Water: {
+    sprite: "Water",
+    primaryColor: colors.I,
+    secondaryColor: colors.B,
+    speed: 0,
+    conditions: [],
+    motivations: [],
+    features: getDefaultFeatureValues(["food-source-fish"]),
   },
 };
 

@@ -4,6 +4,13 @@ import barkeepUrl from "@/assets/Barkeep.png";
 import drunkardUrl from "@/assets/Drunkard.png";
 import catUrl from "@/assets/Cat.png";
 import hearthUrl from "@/assets/Hearth.png";
+import barrelUrl from "@/assets/Barrel.png";
+import breadUrl from "@/assets/Bread.png";
+import fishUrl from "@/assets/Fish.png";
+import man1Url from "@/assets/Man1.png";
+import treeUrl from "@/assets/Tree.png";
+import waterUrl from "@/assets/Water.png";
+import woodUrl from "@/assets/Wood.png";
 import woodPlasterVUrl from "@/assets/WoodPlasterV.png";
 import woodPlasterHUrl from "@/assets/WoodPlasterH.png";
 import woodPlasterNEUrl from "@/assets/WoodPlasterNE.png";
@@ -30,17 +37,23 @@ export type WallSuffix = "V" | "H" | "NE" | "NW" | "SE" | "SW";
 export type EntityTypes =
   | "Barkeep"
   | "Man"
+  | "Man1"
   | "Drunkard"
   | "Cat"
   | "Hearth"
   | "Bread"
+  | "Barrel"
+  | "Fish"
+  | "Tree"
+  | "Water"
+  | "Wood"
   | `WoodPlaster${WallSuffix}`;
 
-export type ConditionTypes = "Sustenance";
+export type ConditionTypes = "sustenance";
 
-export type MotivationTypes = "get-food" | "eat-food";
+export type MotivationTypes = "get-food" | "eat-food" | "source-food";
 
-export type FeatureTypes = "food";
+export type FeatureTypes = "food" | "food-source-fish";
 
 export type Condition = {
   name: ConditionTypes;
@@ -54,6 +67,8 @@ export type Condition = {
 
 export type Motivation = {
   name: MotivationTypes;
+  /** Denotes how long this motivation has existed in ticks */
+  lifetime: number;
 };
 
 export type Feature = {
@@ -91,8 +106,6 @@ export type Entity = {
   value?: number;
 };
 
-const popup = usePopupStore();
-
 function _buildSpriteSheet(images: HTMLImageElement[]): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = images.length * 16;
@@ -123,6 +136,13 @@ export const useEntityStore = defineStore("entity", () => {
     Drunkard: drunkardUrl,
     Cat: catUrl,
     Hearth: hearthUrl,
+    Barrel: barrelUrl,
+    Bread: breadUrl,
+    Fish: fishUrl,
+    Man1: man1Url,
+    Tree: treeUrl,
+    Water: waterUrl,
+    Wood: woodUrl,
     // Wood Plaster Wall Tiles
     WoodPlasterV: woodPlasterVUrl,
     WoodPlasterH: woodPlasterHUrl,
@@ -182,6 +202,7 @@ export const useEntityStore = defineStore("entity", () => {
   }
 
   const view = useViewStore();
+  const popup = usePopupStore();
 
   //#region Utility
   function get(id: string): Entity | undefined {
@@ -486,6 +507,7 @@ export const useEntityStore = defineStore("entity", () => {
   function motivateAll() {
     for (const entity of entities.value) {
       motivations.motivateEntity(entity);
+      motivations.incremementLifetimes(entity);
     }
   }
 
