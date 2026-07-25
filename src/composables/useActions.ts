@@ -11,7 +11,7 @@ export function useActions() {
 
   function eatFood(entity: Entity, food: Entity) {
     if (!food.features.some((f) => f.name === "food")) return;
-    const sustenance = entity.conditions.find((c) => c.name === "Sustenance");
+    const sustenance = entity.conditions.find((c) => c.name === "sustenance");
     if (!sustenance || !food.value) return;
     _logMessage(entity, `Ate ${food.name} for ${food.value} sustenance.`);
     sustenance.value += Math.min(sustenance.value + food.value, 100);

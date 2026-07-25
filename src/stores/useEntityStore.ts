@@ -49,7 +49,7 @@ export type EntityTypes =
   | "Wood"
   | `WoodPlaster${WallSuffix}`;
 
-export type ConditionTypes = "Sustenance";
+export type ConditionTypes = "sustenance";
 
 export type MotivationTypes = "get-food" | "eat-food";
 

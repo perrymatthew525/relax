@@ -44,8 +44,8 @@ const FALLBACK_ENTITY_DEFAULTS: EntityDefaults = {
 };
 
 const CONDITION_DEFAULTS: Partial<Record<ConditionTypes, ConditionDefaults>> = {
-  Sustenance: {
-    name: "Sustenance",
+  sustenance: {
+    name: "sustenance",
     value: 100,
     countStart: 20,
     count: 20,
@@ -100,7 +100,7 @@ const ENTITY_DEFAULTS: Partial<Record<EntityTypes, EntityDefaults>> = {
     primaryColor: colors.w,
     secondaryColor: colors.B,
     speed: 10,
-    conditions: getDefaultConditionValues(["Sustenance"]),
+    conditions: getDefaultConditionValues(["sustenance"]),
     motivations: [],
     features: [],
   },

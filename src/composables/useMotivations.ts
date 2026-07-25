@@ -5,7 +5,7 @@ export function useMotivations() {
     // Given current conditions, add any new motivations
     for (const condition of entity.conditions) {
       switch (condition.name) {
-        case "Sustenance":
+        case "sustenance":
           if (
             condition.value < 50 &&
             !entity.motivations.some((m) => m.name === "get-food")
