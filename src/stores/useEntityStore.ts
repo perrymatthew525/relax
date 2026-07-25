@@ -51,9 +51,9 @@ export type EntityTypes =
 
 export type ConditionTypes = "sustenance";
 
-export type MotivationTypes = "get-food" | "eat-food";
+export type MotivationTypes = "get-food" | "eat-food" | "source-food";
 
-export type FeatureTypes = "food";
+export type FeatureTypes = "food" | "food-source-fish";
 
 export type Condition = {
   name: ConditionTypes;
@@ -67,6 +67,8 @@ export type Condition = {
 
 export type Motivation = {
   name: MotivationTypes;
+  /** Denotes how long this motivation has existed in ticks */
+  lifetime: number;
 };
 
 export type Feature = {
@@ -506,6 +508,7 @@ export const useEntityStore = defineStore("entity", () => {
   function motivateAll() {
     for (const entity of entities.value) {
       motivations.motivateEntity(entity);
+      motivations.incremementLifetimes(entity);
     }
   }
 

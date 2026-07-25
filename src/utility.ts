@@ -56,6 +56,9 @@ const FEATURE_DEFAULTS: Partial<Record<FeatureTypes, FeatureDefaults>> = {
   food: {
     name: "food",
   },
+  "food-source-fish": {
+    name: "food-source-fish",
+  },
 };
 
 const ENTITY_DEFAULTS: Partial<Record<EntityTypes, EntityDefaults>> = {
@@ -113,6 +116,15 @@ const ENTITY_DEFAULTS: Partial<Record<EntityTypes, EntityDefaults>> = {
     motivations: [],
     features: getDefaultFeatureValues(["food"]),
     value: 30,
+  },
+  Water: {
+    sprite: "Water",
+    primaryColor: colors.I,
+    secondaryColor: colors.B,
+    speed: 0,
+    conditions: [],
+    motivations: [],
+    features: getDefaultFeatureValues(["food-source-fish"]),
   },
 };
 

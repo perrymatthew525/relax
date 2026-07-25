@@ -87,7 +87,7 @@ onMounted(async () => {
       pos: randomTile,
     });
   }
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 3; i++) {
     const randomTile = getRandomTile();
     entityStore.createEntity({
       name: "Bread",
@@ -101,6 +101,14 @@ onMounted(async () => {
       pos: randomTile,
       primaryColor: colors.br,
       secondaryColor: colors.w,
+    });
+  }
+
+  for (let i = 0; i < 10; i++) {
+    const randomTile = getRandomTile();
+    entityStore.createEntity({
+      name: "Water",
+      pos: randomTile,
     });
   }
   // MP | debug area end
