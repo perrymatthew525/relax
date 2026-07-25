@@ -106,8 +106,6 @@ export type Entity = {
   value?: number;
 };
 
-const popup = usePopupStore();
-
 function _buildSpriteSheet(images: HTMLImageElement[]): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = images.length * 16;
@@ -204,6 +202,7 @@ export const useEntityStore = defineStore("entity", () => {
   }
 
   const view = useViewStore();
+  const popup = usePopupStore();
 
   //#region Utility
   function get(id: string): Entity | undefined {

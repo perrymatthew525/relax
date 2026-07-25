@@ -6,6 +6,7 @@
     </div>
     <PopupMenu />
     <SnackbarMenu />
+    <EntityInfoMenu />
   </div>
 </template>
 
@@ -13,6 +14,7 @@
 import TopTaskbar from "@/components/TopTaskbar.vue";
 import PopupMenu from "@/components/PopupMenu.vue";
 import SnackbarMenu from "@/components/SnackbarMenu.vue";
+import EntityInfoMenu from "@/components/EntityInfoMenu.vue";
 import { usePopupStore } from "@/stores/usePopupStore";
 
 const popup = usePopupStore();
