@@ -125,6 +125,26 @@ export class World {
     return out;
   }
 
+  /**
+   * Entities within an inclusive tile rectangle. Scans the rect via the spatial
+   * index, so cost is bounded by the viewport area, not the total entity count —
+   * this is what keeps rendering cheap in a huge, sparsely-populated world.
+   */
+  entitiesInRect(minX: number, minY: number, maxX: number, maxY: number): Entity[] {
+    const out: Entity[] = [];
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const ids = this.tileIndex.get(`${x},${y}`);
+        if (!ids) continue;
+        for (const id of ids) {
+          const entity = this.entities.get(id);
+          if (entity) out.push(entity);
+        }
+      }
+    }
+    return out;
+  }
+
   /** Entities that should be stepped each tick (excludes static props). */
   actors(): Entity[] {
     return this.resolve(this.actorIds);

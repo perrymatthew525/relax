@@ -1,5 +1,5 @@
 import { World } from "./world";
-import { packRegion, type Camera } from "./renderPack";
+import { packInstances } from "./instancePack";
 import { stepConditions } from "./systems/conditions";
 import { stepMotivations } from "./systems/motivations";
 import { stepMovement } from "./systems/movement";
@@ -7,6 +7,7 @@ import { stepActions } from "./systems/actions";
 import { createWalls } from "./walls";
 import { makeEntity } from "./entityFactory";
 import type { Entity } from "./types";
+import type { TileRect } from "./worldConfig";
 import type { InspectTarget, MainToWorker } from "./protocol";
 
 /**
@@ -25,8 +26,8 @@ const ctx = self as unknown as {
 };
 
 let world: World | null = null;
-let camera: Camera = { x: 0, y: 0, width: 0, height: 0 };
-let frameSize = 0;
+// The visible tile window to render; empty until the main thread sends a camera.
+let cullRect: TileRect = { minX: 0, minY: 0, maxX: -1, maxY: -1 };
 let paused = false;
 let tickMs = 50;
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -54,21 +55,19 @@ function tick(): void {
   stepMovement(world);
   stepActions(world);
 
-  // Fresh buffers each tick, transferred (not copied) to the main thread. The
-  // payload is viewport-sized, so this stays cheap regardless of world size.
-  const grid = new Uint8Array(frameSize);
-  const color = new Uint8Array(frameSize);
-  packRegion(world, camera, grid, color);
+  // Build per-instance vertex data for the visible tiles only, and transfer it
+  // (not copied) to the main thread. Bounded by the viewport, not world size.
+  const { data, count } = packInstances(world, cullRect);
 
   ctx.postMessage(
     {
       type: "frame",
-      grid: grid.buffer,
-      color: color.buffer,
+      instances: data.buffer,
+      count,
       entityCount: world.size,
       selection: inspected(),
     },
-    [grid.buffer, color.buffer],
+    [data.buffer],
   );
 }
 
@@ -77,8 +76,7 @@ ctx.onmessage = (event) => {
   switch (msg.type) {
     case "init":
       world = new World(msg.bounds);
-      camera = { x: 0, y: 0, width: msg.bounds.width, height: msg.bounds.height };
-      frameSize = msg.bounds.width * msg.bounds.height * 4;
+      cullRect = { minX: 0, minY: 0, maxX: -1, maxY: -1 };
       tickMs = msg.tickMs;
       paused = false;
       inspectTarget = null;
@@ -90,9 +88,13 @@ ctx.onmessage = (event) => {
     case "createWalls":
       if (world) createWalls(world, msg.wallType, msg.specs);
       break;
-    case "moveEntity":
+    case "moveEntity": {
       world?.moveEntity(msg.id, msg.pos);
+      // Direct moves (e.g. the mouse-dragged ghost) snap rather than glide.
+      const moved = world?.get(msg.id);
+      if (moved) moved.oldPos = { x: moved.pos.x, y: moved.pos.y };
       break;
+    }
     case "remove":
       world?.remove(msg.id);
       break;
@@ -103,6 +105,9 @@ ctx.onmessage = (event) => {
     case "setTickMs":
       tickMs = msg.tickMs;
       applyTimer();
+      break;
+    case "setCamera":
+      cullRect = msg.rect;
       break;
     case "inspect":
       inspectTarget = msg.target;

@@ -1,5 +1,6 @@
 import type { Entity, Vec2 } from "./types";
 import type { WorldBounds } from "./world";
+import type { TileRect } from "./worldConfig";
 import type { SpawnOpts } from "./entityFactory";
 import type { WallSpec, WallType } from "./walls";
 
@@ -22,18 +23,20 @@ export type MainToWorker =
   | { type: "remove"; id: string }
   | { type: "setPaused"; paused: boolean }
   | { type: "setTickMs"; tickMs: number }
+  | { type: "setCamera"; rect: TileRect }
   | { type: "inspect"; target: InspectTarget }
   | { type: "reset" };
 
 /**
- * A rendered frame. `grid`/`color` are transferred (not copied) each tick.
- * `selection` carries the currently-inspected entities (cloned by structured
- * clone), or null when nothing is inspected.
+ * A rendered frame. `instances` is a transferred interleaved Float32Array of the
+ * visible entities' vertex data (see `INSTANCE_STRIDE` in `instancePack`);
+ * `count` is the number of instances. `selection` carries the currently-inspected
+ * entities (cloned by structured clone), or null when nothing is inspected.
  */
 export type WorkerToMain = {
   type: "frame";
-  grid: ArrayBuffer;
-  color: ArrayBuffer;
+  instances: ArrayBuffer;
+  count: number;
   entityCount: number;
   selection: Entity[] | null;
 };

@@ -1,23 +1,13 @@
 <template>
   <div class="canvas-wrapper">
-    <canvas
-      ref="canvasRef"
-      :width="canvasWidth"
-      :height="canvasHeight"
-      :style="{ width: cssWidth, height: cssHeight }"
-    ></canvas>
+    <canvas ref="canvasRef"></canvas>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from "vue";
 import { useEntityStore } from "@/stores/useEntityStore";
-import {
-  GRID_WIDTH,
-  GRID_HEIGHT,
-  CELL_MULTIPLIER,
-  useViewStore,
-} from "@/stores/useViewStore";
+import { useViewStore } from "@/stores/useViewStore";
 import {
   usePopupStore,
   type Command,
@@ -25,7 +15,7 @@ import {
 } from "@/stores/usePopupStore";
 import { useSnackbarStore } from "@/stores/useSnackbarStore";
 import { useEntitySelectionStore } from "@/stores/useEntitySelectionStore";
-import { getRandomTile } from "@/sim/entityDefaults";
+import { WORLD_HEIGHT, WORLD_WIDTH } from "@/sim/worldConfig";
 import * as colors from "@/composables/useColors";
 
 const canvasRef = ref<HTMLCanvasElement | undefined>(undefined);
@@ -35,45 +25,33 @@ const TPS_STEPS = [5, 10, 20, 40, 80, 160];
 let tpsIndex = TPS_STEPS.indexOf(20);
 let TICK_MS = 1000 / (TPS_STEPS[tpsIndex] ?? 20);
 
-// Handle uneven device pixel ratios to get pixel-perfect results
-const dpr = window.devicePixelRatio || 1;
-const physicalScale = Math.round(CELL_MULTIPLIER * dpr);
-const canvasWidth = GRID_WIDTH * 16 * physicalScale;
-const canvasHeight = GRID_HEIGHT * 24 * physicalScale;
-const cssWidth = canvasWidth / dpr + "px";
-const cssHeight = canvasHeight / dpr + "px";
-
 const entityStore = useEntityStore();
 const view = useViewStore();
 const popup = usePopupStore();
 const snackbar = useSnackbarStore();
 const selection = useEntitySelectionStore();
 
-const worldBounds = { width: GRID_WIDTH, height: GRID_HEIGHT };
-
 //#region Commands
 const commands: Command[] = [
   entityStore.placeCharactersCommand,
   {
     title: "Command B",
-    callback: () => {
-      console.log("Command B");
-    },
+    callback: () => console.log("Command B"),
     disabled: false,
   },
   {
     title: "Command C",
-    callback: () => {
-      console.log("Command C");
-    },
+    callback: () => console.log("Command C"),
     disabled: false,
   },
 ];
-const commandList: CommandList = {
-  title: "Test commands",
-  commands: commands,
-};
+const commandList: CommandList = { title: "Test commands", commands };
 //#endregion
+
+/** Push the current visible tile window to the worker so it culls to it. */
+function syncCamera() {
+  entityStore.setCamera(view.getVisibleRect());
+}
 
 onMounted(async () => {
   await entityStore.init(canvasRef.value);
@@ -81,32 +59,38 @@ onMounted(async () => {
 
   popup.pushCommandList(commandList);
 
-  // MP | debug area start
-  for (let i = 0; i < 3; i++) {
-    entityStore.createEntity({ name: "Man", pos: getRandomTile(worldBounds) });
-  }
-  for (let i = 0; i < 3; i++) {
-    entityStore.createEntity({ name: "Bread", pos: getRandomTile(worldBounds) });
-  }
-
+  // MP | debug area start — cluster spawns around the world centre so the
+  // initial view isn't empty in the large world.
+  const cx = Math.floor(WORLD_WIDTH / 2);
+  const cy = Math.floor(WORLD_HEIGHT / 2);
+  const near = () => ({
+    x: cx + Math.floor((Math.random() - 0.5) * 50),
+    y: cy + Math.floor((Math.random() - 0.5) * 30),
+  });
+  for (let i = 0; i < 3; i++) entityStore.createEntity({ name: "Man", pos: near() });
+  for (let i = 0; i < 3; i++) entityStore.createEntity({ name: "Bread", pos: near() });
   entityStore.createWalls(
     "WoodPlaster",
     Array.from({ length: 120 }, () => ({
-      pos: getRandomTile(worldBounds),
+      pos: near(),
       primaryColor: colors.br,
       secondaryColor: colors.w,
     })),
   );
-
-  for (let i = 0; i < 10; i++) {
-    entityStore.createEntity({ name: "Water", pos: getRandomTile(worldBounds) });
-  }
+  for (let i = 0; i < 10; i++) entityStore.createEntity({ name: "Water", pos: near() });
   // MP | debug area end
 
-  // The simulation ticks inside the worker; the main thread only sends
-  // pause/speed commands and renders whatever frames the worker streams back.
-  let isPaused = false;
+  // Responsive canvas + initial camera window.
+  view.resize();
+  syncCamera();
+  resizeObserver = new ResizeObserver(() => {
+    view.resize();
+    syncCamera();
+  });
+  if (canvasRef.value) resizeObserver.observe(canvasRef.value);
 
+  // Keyboard: pause + speed.
+  let isPaused = false;
   onKeyDown = (e: KeyboardEvent) => {
     if (e.key === " ") {
       e.preventDefault();
@@ -128,36 +112,75 @@ onMounted(async () => {
   };
   window.addEventListener("keydown", onKeyDown);
 
-  onCanvasClick = (e: MouseEvent) => {
-    const canvas = canvasRef.value;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const fracX = (e.clientX - rect.left) / rect.width;
-    const fracY = (e.clientY - rect.top) / rect.height;
-    if (fracX < 0 || fracX >= 1 || fracY < 0 || fracY >= 1) return;
-    // v_uv origin is bottom-left, so flip Y to match entity tile coordinates
-    selection.selectTile({
-      x: Math.min(GRID_WIDTH - 1, Math.floor(fracX * GRID_WIDTH)),
-      y: Math.min(GRID_HEIGHT - 1, Math.floor((1 - fracY) * GRID_HEIGHT)),
-    });
+  // Mouse: left-drag pans; a click (no drag) selects; wheel zooms toward cursor.
+  const DRAG_THRESHOLD = 4; // px before a press counts as a drag, not a click
+  let dragging = false;
+  let moved = false;
+  let lastX = 0;
+  let lastY = 0;
+  let downX = 0;
+  let downY = 0;
+
+  onPointerDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    dragging = true;
+    moved = false;
+    downX = lastX = e.clientX;
+    downY = lastY = e.clientY;
+    canvasRef.value?.setPointerCapture(e.pointerId);
   };
-  canvasRef.value?.addEventListener("click", onCanvasClick);
+  onPointerMove = (e: PointerEvent) => {
+    if (!dragging) return;
+    view.panByPixels(e.clientX - lastX, e.clientY - lastY);
+    lastX = e.clientX;
+    lastY = e.clientY;
+    if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > DRAG_THRESHOLD) {
+      moved = true;
+    }
+    syncCamera();
+  };
+  onPointerUp = (e: PointerEvent) => {
+    if (e.button !== 0 || !dragging) return;
+    dragging = false;
+    canvasRef.value?.releasePointerCapture(e.pointerId);
+    if (moved) return; // it was a pan, not a selection
+    const tile = view.screenToTile(e.clientX, e.clientY);
+    if (tile.x >= 0 && tile.x < WORLD_WIDTH && tile.y >= 0 && tile.y < WORLD_HEIGHT) {
+      selection.selectTile(tile);
+    }
+  };
+  onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    view.zoomAt(e.clientX, e.clientY, e.deltaY);
+    syncCamera();
+  };
+
+  const cvs = canvasRef.value!;
+  cvs.addEventListener("pointerdown", onPointerDown);
+  cvs.addEventListener("pointermove", onPointerMove);
+  cvs.addEventListener("pointerup", onPointerUp);
+  cvs.addEventListener("wheel", onWheel, { passive: false });
 
   requestAnimationFrame(view.render);
 });
 
 let onKeyDown: ((e: KeyboardEvent) => void) | null = null;
-let onCanvasClick: ((e: MouseEvent) => void) | null = null;
+let onPointerDown: ((e: PointerEvent) => void) | null = null;
+let onPointerMove: ((e: PointerEvent) => void) | null = null;
+let onPointerUp: ((e: PointerEvent) => void) | null = null;
+let onWheel: ((e: WheelEvent) => void) | null = null;
+let resizeObserver: ResizeObserver | null = null;
 
 onUnmounted(() => {
-  if (onKeyDown) {
-    window.removeEventListener("keydown", onKeyDown);
-    onKeyDown = null;
+  if (onKeyDown) window.removeEventListener("keydown", onKeyDown);
+  const cvs = canvasRef.value;
+  if (cvs) {
+    if (onPointerDown) cvs.removeEventListener("pointerdown", onPointerDown);
+    if (onPointerMove) cvs.removeEventListener("pointermove", onPointerMove);
+    if (onPointerUp) cvs.removeEventListener("pointerup", onPointerUp);
+    if (onWheel) cvs.removeEventListener("wheel", onWheel);
   }
-  if (onCanvasClick) {
-    canvasRef.value?.removeEventListener("click", onCanvasClick);
-    onCanvasClick = null;
-  }
+  resizeObserver?.disconnect();
   selection.close();
   entityStore.teardown();
   view.teardown();
@@ -170,11 +193,14 @@ onUnmounted(() => {
   position: relative;
   left: 50%;
   transform: translateX(-50%);
-  display: flex;
-  justify-content: center;
 }
 
 canvas {
+  display: block;
+  width: 100%;
+  height: 78vh;
   image-rendering: pixelated;
+  cursor: grab;
+  touch-action: none;
 }
 </style>

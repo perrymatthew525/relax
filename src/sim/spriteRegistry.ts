@@ -3,7 +3,7 @@ import type { EntityTypes } from "./types";
 /**
  * The canonical order of sprites in the sprite sheet. The index of a name here
  * is its column in the atlas, so this list is the single source of truth shared
- * by the renderer's packing (`renderPack`) and the main thread that builds the
+ * by the renderer's packing (`instancePack`) and the main thread that builds the
  * sheet image. Keep the order stable — changing it renumbers every sprite.
  *
  * The name -> image-URL mapping (and the actual image loading) stays on the main

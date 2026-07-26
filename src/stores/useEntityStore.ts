@@ -20,7 +20,7 @@ import woodPlasterSWUrl from "@/assets/WoodPlasterSW.png";
 import { useViewStore } from "./useViewStore";
 import { usePopupStore, type Command, type CommandList } from "./usePopupStore";
 import * as colors from "@/composables/useColors";
-import { GRID_HEIGHT, GRID_WIDTH } from "@/stores/useViewStore";
+import { WORLD_HEIGHT, WORLD_WIDTH, type TileRect } from "@/sim/worldConfig";
 import { SPRITE_NAMES } from "@/sim/spriteRegistry";
 import type { Color, Vec2, Entity, EntityTypes } from "@/sim/types";
 import type { WallSpec, WallType } from "@/sim/walls";
@@ -120,7 +120,7 @@ export const useEntityStore = defineStore("entity", () => {
   function handleMessage(event: MessageEvent<WorkerToMain>) {
     const msg = event.data;
     if (msg.type === "frame") {
-      view.setFrame(new Uint8Array(msg.grid), new Uint8Array(msg.color));
+      view.setInstances(new Float32Array(msg.instances), msg.count);
       entityCount.value = msg.entityCount;
       // null means "not inspecting"; keep the loading state until real data.
       if (msg.selection !== null) selectionSnapshot.value = msg.selection;
@@ -164,6 +164,12 @@ export const useEntityStore = defineStore("entity", () => {
 
   function setTickMs(tickMs: number): void {
     post({ type: "setTickMs", tickMs });
+    view.setTickMs(tickMs); // keep render interpolation paced to the sim
+  }
+
+  /** Tell the worker which tile window to cull to (from the camera). */
+  function setCamera(rect: TileRect): void {
+    post({ type: "setCamera", rect });
   }
 
   /** Ask the worker to stream a tile/entity (or nothing) for the info panel. */
@@ -185,15 +191,16 @@ export const useEntityStore = defineStore("entity", () => {
     if (!canvas) return;
 
     function cellFromEvent(e: MouseEvent): Vec2 | null {
-      const rect = canvas!.getBoundingClientRect();
-      const uvX = (e.clientX - rect.left) / rect.width;
-      const uvY = 1.0 - (e.clientY - rect.top) / rect.height;
-      const cellX = Math.floor(uvX * GRID_WIDTH);
-      const cellY = Math.floor(uvY * GRID_HEIGHT);
-      if (cellX < 0 || cellX >= GRID_WIDTH || cellY < 0 || cellY >= GRID_HEIGHT) {
+      const tile = view.screenToTile(e.clientX, e.clientY);
+      if (
+        tile.x < 0 ||
+        tile.x >= WORLD_WIDTH ||
+        tile.y < 0 ||
+        tile.y >= WORLD_HEIGHT
+      ) {
         return null;
       }
-      return { x: cellX, y: cellY };
+      return tile;
     }
 
     function onMouseMove(e: MouseEvent) {
@@ -269,9 +276,10 @@ export const useEntityStore = defineStore("entity", () => {
       type: "module",
     });
     worker.onmessage = handleMessage;
+    view.setTickMs(DEFAULT_TICK_MS);
     post({
       type: "init",
-      bounds: { width: GRID_WIDTH, height: GRID_HEIGHT },
+      bounds: { width: WORLD_WIDTH, height: WORLD_HEIGHT },
       tickMs: DEFAULT_TICK_MS,
     });
   }
@@ -291,6 +299,7 @@ export const useEntityStore = defineStore("entity", () => {
     createWalls,
     setPaused,
     setTickMs,
+    setCamera,
     inspect,
     spriteSheet,
     spriteCount,
