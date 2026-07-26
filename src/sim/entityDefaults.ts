@@ -8,8 +8,8 @@ import type {
   FeatureTypes,
   Motivation,
   Vec2,
-} from "@/stores/useEntityStore";
-import { GRID_HEIGHT, GRID_WIDTH } from "./stores/useViewStore";
+} from "./types";
+import type { WorldBounds } from "./world";
 
 export type EntityDefaults = {
   /** Sprite to render with. When omitted, callers fall back to the entity name. */
@@ -133,7 +133,8 @@ function getDefaultConditionValues(names: ConditionTypes[]): Condition[] {
 
   for (const conditionName of names) {
     const condition = CONDITION_DEFAULTS[conditionName];
-    if (condition) conditions.push(condition);
+    // Copy so each entity owns its own mutable condition state.
+    if (condition) conditions.push({ ...condition });
   }
 
   return conditions;
@@ -144,7 +145,7 @@ function getDefaultFeatureValues(names: FeatureTypes[]): Feature[] {
 
   for (const featureName of names) {
     const feature = FEATURE_DEFAULTS[featureName];
-    if (feature) features.push(feature);
+    if (feature) features.push({ ...feature });
   }
 
   return features;
@@ -154,9 +155,9 @@ export function getDefaultEntityValues(name: EntityTypes): EntityDefaults {
   return ENTITY_DEFAULTS[name] ?? FALLBACK_ENTITY_DEFAULTS;
 }
 
-export function getRandomTile(): Vec2 {
+export function getRandomTile(bounds: WorldBounds): Vec2 {
   return {
-    x: Math.floor(Math.random() * GRID_WIDTH),
-    y: Math.floor(Math.random() * GRID_HEIGHT),
+    x: Math.floor(Math.random() * bounds.width),
+    y: Math.floor(Math.random() * bounds.height),
   };
 }
