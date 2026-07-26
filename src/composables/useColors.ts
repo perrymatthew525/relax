@@ -1,4 +1,4 @@
-import type { Color } from "@/stores/useEntityStore";
+import type { Color } from "@/sim/types";
 
 // Palette 1
 // /** Red */

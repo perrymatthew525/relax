@@ -18,7 +18,6 @@ import {
   CELL_MULTIPLIER,
   useViewStore,
 } from "@/stores/useViewStore";
-import { useWalls } from "@/composables/useWalls";
 import {
   usePopupStore,
   type Command,
@@ -26,7 +25,7 @@ import {
 } from "@/stores/usePopupStore";
 import { useSnackbarStore } from "@/stores/useSnackbarStore";
 import { useEntitySelectionStore } from "@/stores/useEntitySelectionStore";
-import { getRandomTile } from "@/utility";
+import { getRandomTile } from "@/sim/entityDefaults";
 import * as colors from "@/composables/useColors";
 
 const canvasRef = ref<HTMLCanvasElement | undefined>(undefined);
@@ -49,7 +48,8 @@ const view = useViewStore();
 const popup = usePopupStore();
 const snackbar = useSnackbarStore();
 const selection = useEntitySelectionStore();
-const woodPlasterWalls = useWalls("WoodPlaster");
+
+const worldBounds = { width: GRID_WIDTH, height: GRID_HEIGHT };
 
 //#region Commands
 const commands: Command[] = [
@@ -81,81 +81,49 @@ onMounted(async () => {
 
   popup.pushCommandList(commandList);
 
-  unregisterWalls = entityStore.registerSource(woodPlasterWalls.entities);
-
   // MP | debug area start
   for (let i = 0; i < 3; i++) {
-    const randomTile = getRandomTile();
-    entityStore.createEntity({
-      name: "Man",
-      pos: randomTile,
-    });
+    entityStore.createEntity({ name: "Man", pos: getRandomTile(worldBounds) });
   }
   for (let i = 0; i < 3; i++) {
-    const randomTile = getRandomTile();
-    entityStore.createEntity({
-      name: "Bread",
-      pos: randomTile,
-    });
+    entityStore.createEntity({ name: "Bread", pos: getRandomTile(worldBounds) });
   }
 
-  for (let i = 0; i < 120; i++) {
-    const randomTile = getRandomTile();
-    woodPlasterWalls.createWall({
-      pos: randomTile,
+  entityStore.createWalls(
+    "WoodPlaster",
+    Array.from({ length: 120 }, () => ({
+      pos: getRandomTile(worldBounds),
       primaryColor: colors.br,
       secondaryColor: colors.w,
-    });
-  }
+    })),
+  );
 
   for (let i = 0; i < 10; i++) {
-    const randomTile = getRandomTile();
-    entityStore.createEntity({
-      name: "Water",
-      pos: randomTile,
-    });
+    entityStore.createEntity({ name: "Water", pos: getRandomTile(worldBounds) });
   }
   // MP | debug area end
 
-  function gameTick() {
-    entityStore.tick();
-  }
-
-  function restartTick() {
-    if (tickIntervalId !== null) clearInterval(tickIntervalId);
-    tickIntervalId = setInterval(gameTick, TICK_MS);
-  }
-
+  // The simulation ticks inside the worker; the main thread only sends
+  // pause/speed commands and renders whatever frames the worker streams back.
   let isPaused = false;
-  let prepauseTickMs = TICK_MS;
 
   onKeyDown = (e: KeyboardEvent) => {
     if (e.key === " ") {
       e.preventDefault();
-      if (!isPaused) {
-        isPaused = true;
-        prepauseTickMs = TICK_MS;
-        if (tickIntervalId !== null) {
-          clearInterval(tickIntervalId);
-          tickIntervalId = null;
-        }
-        snackbar.show("Paused");
-      } else {
-        isPaused = false;
-        TICK_MS = prepauseTickMs;
-        restartTick();
-        snackbar.hide();
-      }
-    } else if (e.key === "ArrowRight" && !isPaused) {
+      isPaused = !isPaused;
+      entityStore.setPaused(isPaused);
+      if (isPaused) snackbar.show("Paused");
+      else snackbar.hide();
+    } else if (e.key === "ArrowRight") {
       tpsIndex = Math.min(TPS_STEPS.length - 1, tpsIndex + 1);
       TICK_MS = 1000 / (TPS_STEPS[tpsIndex] ?? 20);
       console.log(`Sim speed: ${TPS_STEPS[tpsIndex]} ticks/second`);
-      restartTick();
-    } else if (e.key === "ArrowLeft" && !isPaused) {
+      entityStore.setTickMs(TICK_MS);
+    } else if (e.key === "ArrowLeft") {
       tpsIndex = Math.max(0, tpsIndex - 1);
       TICK_MS = 1000 / (TPS_STEPS[tpsIndex] ?? 20);
       console.log(`Sim speed: ${TPS_STEPS[tpsIndex]} ticks/second`);
-      restartTick();
+      entityStore.setTickMs(TICK_MS);
     }
   };
   window.addEventListener("keydown", onKeyDown);
@@ -175,21 +143,13 @@ onMounted(async () => {
   };
   canvasRef.value?.addEventListener("click", onCanvasClick);
 
-  restartTick();
-
   requestAnimationFrame(view.render);
 });
 
-let tickIntervalId: ReturnType<typeof setInterval> | null = null;
-let unregisterWalls: (() => void) | null = null;
 let onKeyDown: ((e: KeyboardEvent) => void) | null = null;
 let onCanvasClick: ((e: MouseEvent) => void) | null = null;
 
 onUnmounted(() => {
-  if (tickIntervalId !== null) {
-    clearInterval(tickIntervalId);
-    tickIntervalId = null;
-  }
   if (onKeyDown) {
     window.removeEventListener("keydown", onKeyDown);
     onKeyDown = null;
@@ -199,7 +159,7 @@ onUnmounted(() => {
     onCanvasClick = null;
   }
   selection.close();
-  unregisterWalls?.();
+  entityStore.teardown();
   view.teardown();
 });
 </script>

@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import vertexShaderSource from "@/shaders/checker.vert?raw";
 import fragmentShaderSource from "@/shaders/checker.frag?raw";
 import { ref } from "vue";
-import { useEntityStore, type Vec2 } from "./useEntityStore";
+import { useEntityStore } from "./useEntityStore";
 
 export const GRID_WIDTH = 50;
 export const GRID_HEIGHT = 16;
@@ -246,59 +246,15 @@ export const useViewStore = defineStore("view", () => {
     );
   }
 
-  function setCell(pos: Vec2, spriteid: string) {
-    const sprite = entityStore.get(spriteid);
-    if (!gridData.value || !colorData.value) {
-      console.error(
-        "useViewStore | setCell | gridData or colorData is undefined.",
-      );
-      return;
-    }
-    if (!sprite) {
-      console.error("useViewStore | setCell | No sprite found.");
-      return;
-    }
-
-    const spriteIndex = entityStore.getSpriteIndex(sprite.sprite) + 1;
-    const offset = (pos.y * GRID_WIDTH + pos.x) * 4;
-    gridData.value[offset] = spriteIndex;
-    gridData.value[offset + 1] = sprite.primaryColor.R;
-    gridData.value[offset + 2] = sprite.primaryColor.G;
-    gridData.value[offset + 3] = sprite.primaryColor.B;
-    colorData.value[offset] = sprite.secondaryColor.R;
-    colorData.value[offset + 1] = sprite.secondaryColor.G;
-    colorData.value[offset + 2] = sprite.secondaryColor.B;
-    gridDirty.value = true;
-  }
-
-  function clearCell(pos: Vec2) {
-    if (!gridData.value || !colorData.value) {
-      console.error(
-        "useViewStore | clearCell | gridData or colorData is undefined.",
-      );
-      return;
-    }
-
-    const offset = (pos.y * GRID_WIDTH + pos.x) * 4;
-    gridData.value[offset] = 0;
-    gridData.value[offset + 1] = 0;
-    gridData.value[offset + 2] = 0;
-    gridData.value[offset + 3] = 0;
-    colorData.value[offset] = 0;
-    colorData.value[offset + 1] = 0;
-    colorData.value[offset + 2] = 0;
-    gridDirty.value = true;
-  }
-
-  function clearAll() {
-    if (!gridData.value || !colorData.value) {
-      console.error(
-        "useViewStore | clearAll | gridData or colorData is undefined.",
-      );
-      return;
-    }
-    gridData.value.fill(0);
-    colorData.value.fill(0);
+  /**
+   * Hand the renderer a fully-packed frame (see `packRegion`). The buffers are
+   * uploaded to the grid/color textures on the next `render()`. This is the sole
+   * data path into the renderer now; in Phase 2 these buffers arrive (transferred)
+   * from the simulation Worker instead of being packed on the main thread.
+   */
+  function setFrame(grid: Uint8Array<ArrayBuffer>, color: Uint8Array<ArrayBuffer>) {
+    gridData.value = grid;
+    colorData.value = color;
     gridDirty.value = true;
   }
 
@@ -387,5 +343,5 @@ export const useViewStore = defineStore("view", () => {
     createColorTexture();
   }
 
-  return { init, teardown, setCell, clearCell, clearAll, render, canvas };
+  return { init, teardown, setFrame, render, canvas };
 });
